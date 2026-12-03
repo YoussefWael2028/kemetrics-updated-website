@@ -1,0 +1,1 @@
+import{u as i}from"./index-VAYv3dS9.js";import{i as s}from"./apiUsers-DhVKhlPb.js";function f(e){const{isLoading:r,data:t,error:n}=i({queryKey:["clientInfo",e],queryFn:({queryKey:o})=>{const[,u]=o;return s(u)}});return{isLoading:r,client:t,error:n}}export{f as u};

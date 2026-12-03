@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { STATUS_PRIORITY } from "../../../utils/unitStatus";
-import { STATUS_VISUALS } from "./statusVisuals";
+import { getStatusSurface, STATUS_VISUALS } from "./statusVisuals";
 import HealthRing from "./HealthRing";
 import WaveBackdrop from "../../../ui/WaveBackdrop";
 
@@ -47,7 +47,8 @@ function MapHero({
           className="grid grid-cols-2 gap-[10px] lg:w-[460px]"
         >
           {STATUS_PRIORITY.map((status) => {
-            const { Icon, surface } = STATUS_VISUALS[status];
+            const { Icon } = STATUS_VISUALS[status];
+            const surface = getStatusSurface(status, totals[status] > 0);
             const isActive = activeFilter === status;
             return (
               <li key={status}>

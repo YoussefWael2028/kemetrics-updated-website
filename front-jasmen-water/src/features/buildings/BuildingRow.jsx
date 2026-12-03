@@ -18,21 +18,27 @@ function BuildingRow({ building }) {
           <img
             src={`${baseURL}${building.buildingLogo}`}
             alt={`${building.buildingName} logo`}
-            className="h-12 w-12 rounded-lg object-cover border-2 border-gray-300"
+            className="h-12 w-12 rounded-lg border-2 border-gray-300 object-cover"
             onError={(e) => {
-              e.target.style.display = 'none';
-              e.target.nextSibling.style.display = 'flex';
+              e.target.style.display = "none";
+              e.target.nextSibling.style.display = "flex";
             }}
           />
         ) : null}
-        <div 
-          className={`h-12 w-12 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center text-gray-400 text-xs ${building?.buildingLogo ? 'hidden' : 'flex'}`}
+        <div
+          className={`flex h-12 w-12 items-center justify-center rounded-lg border-2 border-dashed border-gray-300 text-xs text-gray-400 ${building?.buildingLogo ? "hidden" : "flex"}`}
         >
           {t("buildings.noImage")}
         </div>
       </Table.Cell>
-      <Table.Cell>{building?.buildingName}</Table.Cell>
-      <Table.Cell>{building?.buildingAddress || "-"}</Table.Cell>
+      <Table.Cell>
+        <div className="break-words">{building?.buildingName}</div>
+      </Table.Cell>
+      <Table.Cell>
+        <div className="min-w-[120px] max-w-[220px] break-words">
+          {building?.buildingAddress || "-"}
+        </div>
+      </Table.Cell>
       <Table.Cell>{building?.buildingCode || "-"}</Table.Cell>
       <Table.Cell>
         <div className="flex h-[35px] w-[35px] items-center justify-center rounded-full bg-blue-500 text-xs font-[500] text-white">
@@ -40,7 +46,7 @@ function BuildingRow({ building }) {
         </div>
       </Table.Cell>
       <Table.Cell>
-        <div className="max-w-[200px] truncate">
+        <div className="min-w-[160px] max-w-[260px] whitespace-normal break-words">
           {building?.buildingDescription || "-"}
         </div>
       </Table.Cell>

@@ -94,6 +94,20 @@ describe("getUnitStatus", () => {
     expect(getUnitStatus(unit, {}, NOW).status).toBe(UNIT_STATUS.LEAK);
   });
 
+  it("does not return leak for flow reported by a device that went silent", () => {
+    const unit = createUnit({
+      valveOpen: false,
+      flowRate: 0.9,
+      lastSeenAt: NOW - 20 * MINUTE_MS,
+    });
+    expect(getUnitStatus(unit, {}, NOW).status).toBe(UNIT_STATUS.INACTIVE);
+  });
+
+  it("does not return leak for flow reported by an offline device", () => {
+    const unit = createUnit({ valveOpen: false, flowRate: 0.9, online: false });
+    expect(getUnitStatus(unit, {}, NOW).status).toBe(UNIT_STATUS.INACTIVE);
+  });
+
   it("allows a configurable flow tolerance while the valve is closed", () => {
     const unit = createUnit({ valveOpen: false, flowRate: 0.9 });
     expect(getUnitStatus(unit, { closedValveMaxFlow: 1 }, NOW).status).toBe(
@@ -106,7 +120,6 @@ describe("getUnitStatus", () => {
       valveOpen: false,
       flowRate: 0.9,
       consumption: 990,
-      lastSeenAt: NOW - 60 * MINUTE_MS,
     });
     expect(getUnitStatus(unit, {}, NOW).status).toBe(UNIT_STATUS.LEAK);
   });

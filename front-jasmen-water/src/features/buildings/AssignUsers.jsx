@@ -72,11 +72,11 @@ function AssignUsers({ buildingId }) {
   };
 
   return (
-    <div className="flex gap-3">
+    <div className="flex w-full flex-wrap gap-3 sm:w-auto">
       {/* Add User to Building */}
       <Modal>
         <Modal.Open opens="createUser">
-          <button className="flex transform items-center gap-2 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 px-4 py-2 font-medium text-white shadow-lg transition-all duration-200 hover:scale-105 hover:from-blue-600 hover:to-blue-700 hover:shadow-xl">
+          <button className="flex min-w-[150px] flex-1 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 px-4 py-2 text-center font-medium text-white shadow-lg transition-all duration-200 hover:from-blue-600 hover:to-blue-700 hover:shadow-xl sm:flex-none">
             <FaPlus className="text-sm" />
             {t("buildings.addUserToBuilding")}
           </button>
@@ -89,7 +89,7 @@ function AssignUsers({ buildingId }) {
       {/* Assign User */}
       <Modal>
         <Modal.Open opens="assignUser">
-          <button className="flex transform items-center gap-2 rounded-lg bg-gradient-to-r from-purple-500 to-purple-600 px-4 py-2 font-medium text-white shadow-lg transition-all duration-200 hover:scale-105 hover:from-purple-600 hover:to-purple-700 hover:shadow-xl">
+          <button className="flex min-w-[150px] flex-1 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-purple-500 to-purple-600 px-4 py-2 text-center font-medium text-white shadow-lg transition-all duration-200 hover:from-purple-600 hover:to-purple-700 hover:shadow-xl sm:flex-none">
             <FaUserPlus className="text-sm" />
             {t("buildings.assignUser")}
           </button>

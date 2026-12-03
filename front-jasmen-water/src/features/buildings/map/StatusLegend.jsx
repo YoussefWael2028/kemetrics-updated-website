@@ -16,7 +16,7 @@ function StatusLegend() {
       <ul className="grid gap-[10px] sm:grid-cols-2 lg:grid-cols-4">
         {STATUS_PRIORITY.map((status) => (
           <li key={status} className="flex flex-col items-start gap-[4px]">
-            <StatusBadge status={status} />
+            <StatusBadge status={status} animated={false} />
             <span className="text-xs text-mutedText">
               {t(`map.legend.${status}`)}
             </span>

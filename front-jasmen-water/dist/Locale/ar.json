@@ -1,5 +1,19 @@
 {
   "general": {
+    "deleteUserMessage": "هل أنت متأكد أنك تريد حذف هذا المستخدم؟",
+    "errorTitle": "حدث خطأ ما",
+    "errorMessage": "حدث خطأ غير متوقع. أعد تحميل الصفحة للمتابعة.",
+    "reload": "إعادة التحميل",
+    "notAvailable": "غير متاح",
+    "quality": "الجودة",
+    "goBack": "رجوع",
+    "nameRequired": "الاسم مطلوب",
+    "numbersOnly": "أرقام فقط",
+    "metersCountRequired": "عدد الأمتار مطلوب",
+    "toggleMenu": "تبديل القائمة",
+    "close": "إغلاق",
+    "showPassword": "إظهار كلمة المرور",
+    "hidePassword": "إخفاء كلمة المرور",
     "arabic": "العربيه",
     "english": "الانجليزيه",
     "email": "البريد الالكتروني",
@@ -36,7 +50,7 @@
     "mobileRequired": "رقم الهاتف مطلوب",
     "limitRequired": "الحد مطلوب",
     "roomNumberRequired": "رقم الغرفه مطلوب",
-    "taxRequired": "الضريبه مطلوبه",
+    "taxRequired": "المديونية مطلوبة",
     "statusRequired": "الحاله مطلوبه",
     "selectStatus": "اختر حاله",
     "loading": "يتم التحميل ...",
@@ -48,10 +62,10 @@
     "instagramPageRequired": "مطلوب رابط صفحة الانستجرام",
     "whatsAppNumberRequired": "رقم الواتس اب مطلوب",
     "metersPriceRequired": "عدد الأمتار مطلوب",
-    "taxValueRequired": "قيمة الضريبة مطلوبة",
-    "taxReasonRequired": "السبب الضريبي مطلوب",
-    "taxValue": "قيمة الضريبة",
-    "taxReason": "سبب الضريبه",
+    "taxValueRequired": "قيمة المديونية مطلوبة",
+    "taxReasonRequired": "سبب المديونية مطلوب",
+    "taxValue": "قيمة المديونية",
+    "taxReason": "سبب المديونية",
     "clientName": "اسم العميل",
     "EGP": "جنيه",
     "hello": "مرحبا",
@@ -60,6 +74,7 @@
     "minValue": "يجب أن تكون القيمة أكبر من أو تساوي 0"
   },
   "sidebar": {
+    "map": "خريطة المباني",
     "dashboard": "لوحه التحكم",
     "users": "المستخدمون",
     "buildings": "المباني",
@@ -72,11 +87,20 @@
   },
 
   "users": {
+     "resetView": "إعادة ضبط العرض",
+    "zoomHint": "مرّر أو اقرص أو اسحب للتكبير والتحريك. اضغط على عنصر في المفتاح لإظهاره أو إخفائه.",
+    "whatsAppNumber": "رقم واتساب",
+    "noCharges": "لا توجد عمليات شحن بعد",
+    "seasonalPattern": "النمط الموسمي",
+    "pumpUtilizationRate": "معدل استخدام المضخة",
+    "value": "القيمة",
+    "recommendationsTooltip": "إجراءات مقترحة بناءً على التحليل",
+    "stable": "مستقر",
     "users": "كل العملاء",
     "createUser": "إنشاء مستخدم جديد",
     "mobile": "رقم الهاتف",
     "roomNumber": "رقم الغرفه",
-    "tax": "ضريبه",
+    "tax": "مديونية",
     "status": "حاله المياه",
     "userInfo": "معلومات المستخدم",
     "limit": "حد الاستخدام",
@@ -117,16 +141,16 @@
     "resetFailed": "فشل إعادة الضبط",
     "Reset": "إعادة ضبط المستخدم",
     "resetMessage": "هل أنت متأكد من أنك بحاجة إلى إعادة ضبط الحد والاستهلاك لهذا المستخدم؟",
-    "addTax": "إضافة ضريبة",
-    "taxSuccess": "تمت إضافة الضريبة بنجاح",
-    "taxError": "فشل في إضافة الضريبة",
-    "userTaxes": "ضرائب المستخدم",
-    "taxEditedSuccess": "تم تعديل الضريبة بنجاح",
-    "taxEditError": "فشل في تعديل الضريبة",
-    "editTax": "تعديل الضربيه",
-    "deleteTaxMessage": "هل أنت متأكد أنك تريد حذف هذه الضريبة؟",
-    "deletedTaxSuccessfully": "تم حذف الضريبة بنجاح",
-    "deletedTaxFailed": "فشل في حذف الضريبة",
+    "addTax": "إضافة مديونية",
+    "taxSuccess": "تمت إضافة المديونية بنجاح",
+    "taxError": "فشل في إضافة المديونية",
+    "userTaxes": "مديونيات المستخدم",
+    "taxEditedSuccess": "تم تعديل المديونية بنجاح",
+    "taxEditError": "فشل في تعديل المديونية",
+    "editTax": "تعديل المديونية",
+    "deleteTaxMessage": "هل أنت متأكد أنك تريد حذف هذه المديونية؟",
+    "deletedTaxSuccessfully": "تم حذف المديونية بنجاح",
+    "deletedTaxFailed": "فشل في حذف المديونية",
     "showBill": "عرض الفاتورة",
     "yourConsumption": "استهلالك من المياه",
     "userConsumption": "استهلاك المستخدم",
@@ -143,7 +167,9 @@
       "day": "يوم",
       "week": "أسبوع",
       "month": "شهر",
-      "year": "سنة"
+      "year": "سنة",
+      "hour": "ساعة",
+      "quarter": "ربع سنوي"
     },
     "dateRange": "نطاق التاريخ",
     "totalRecords": "إجمالي السجلات",
@@ -494,6 +520,7 @@
     "title": "الملف الشخصي"
   },
   "descriptions": {
+    "updateSettings": "تحديث إعدادات النظام",
     "translateBtn": "زر التبديل بين اللغتين العربية والإنجليزية",
     "toggleLightAndDark": "زر التبديل بين الوضع الداكن والفاتح",
     "adminIcon": "رابط الملف الشخصي للمسؤول",
@@ -507,7 +534,7 @@
     "resetUser": "إعادة ضبط الاستهلاك والحد الأقصى للمستخدم ليكون 0",
     "userConsumptionPer": "قيمة نسبة استهلاك المستخدم (%)",
     "usersStatistic": "يوضح الرسم البياني أن المستخدمين يتقاضون المال وكذلك الاستهلاك",
-    "addTax": "إضافة ضريبة على المستخدم (الخدمة) أو أي شيء آخر",
+    "addTax": "إضافة مديونية على المستخدم (الخدمة) أو أي شيء آخر",
     "showBill": "عرض فاتورة المستخدم"
   },
   "client": {
@@ -519,6 +546,7 @@
     "year": "السنه الحاليه"
   },
   "buildings": {
+    "deleteBuilding": "حذف المبنى",
     "buildings": "جميع المباني",
     "createBuilding": "إنشاء مبنى جديد",
     "editBuilding": "تعديل المبنى",
@@ -562,5 +590,73 @@
     "noUnassignedUsers": "لا يوجد مستخدمين غير معينين",
     "assign": "تعيين",
     "createUser": "إنشاء مستخدم"
+  },
+  "connection": {
+    "title": "الاتصال المباشر",
+    "connected": "مباشر",
+    "reconnecting": "جارٍ إعادة الاتصال",
+    "offline": "غير متصل",
+    "mock": "بيانات تجريبية"
+  },
+  "map": {
+    "subtitle": "{{units}} وحدة في {{buildings}} مبنى",
+    "health": "سلامة الشبكة",
+    "view": {
+      "label": "طريقة العرض",
+      "skyline": "الأفق",
+      "cards": "بطاقات"
+    },
+    "alerts": {
+      "title": "تسريبات محتملة"
+    },
+    "unit": {
+      "room": "غرفة",
+      "balance": "الرصيد"
+    },
+    "title": "خريطة المباني",
+    "status": {
+      "leak": "اشتباه تسرب",
+      "inactive": "غير نشط",
+      "low": "رصيد منخفض",
+      "ok": "طبيعي"
+    },
+    "legend": {
+      "title": "دليل الحالات",
+      "leak": "احتمال وجود تسرب مياه (وميض)",
+      "inactive": "الصمام مغلق أو الجهاز غير متصل",
+      "low": "الرصيد على وشك النفاد",
+      "ok": "يعمل بشكل طبيعي"
+    },
+    "reason": {
+      "valveClosed": "الصمام مغلق",
+      "offline": "الجهاز غير متصل"
+    },
+    "filter": {
+      "label": "التصفية حسب الحالة",
+      "all": "الكل"
+    },
+    "threshold": {
+      "label": "حد الرصيد المنخفض (%)"
+    },
+    "summary": {
+      "title": "ملخص الحالات"
+    },
+    "noUnits": "لا توجد وحدات",
+    "noMatches": "لا توجد مبانٍ مطابقة لهذه التصفية"
+  },
+  "theme": {
+    "label": "المظهر",
+    "light": "فاتح",
+    "dark": "داكن",
+    "ocean": "محيطي"
+  },
+  "brand": {
+    "name": "Kemetrics",
+    "tagline":"مستقبل إدارة المياه الذكية",
+    "welcome": "مرحباً بك في Kemetrics",
+    "loginSubtitle": "سجّل دخولك لإدارة شبكة المياه بسهولة",
+    "secure": "أمان عالي",
+    "fast": "سرعة فائقة",
+    "easy": "سهولة في الاستخدام"
   }
 }

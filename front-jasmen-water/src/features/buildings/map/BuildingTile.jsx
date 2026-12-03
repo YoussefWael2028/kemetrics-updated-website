@@ -61,7 +61,7 @@ function BuildingTile({ tile, delayIndex }) {
           <HealthRing
             percent={healthPercent}
             label={`${Math.round(healthPercent)}% ${t("map.health")}`}
-            className="h-[66px] w-[66px] shrink-0 text-sm text-colorBrand"
+            className="h-[66px] w-[66px] shrink-0 text-colorBrand"
           />
         )}
       </div>

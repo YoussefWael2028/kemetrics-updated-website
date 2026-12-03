@@ -2,11 +2,17 @@ import { FaExclamationTriangle, FaLock, FaTint } from "react-icons/fa";
 import { MdWaterDamage } from "react-icons/md";
 import { UNIT_STATUS } from "../../../utils/unitStatus";
 
+export function getStatusSurface(status, isActive) {
+  const visuals = STATUS_VISUALS[status];
+  return isActive ? visuals.surface : (visuals.idleSurface ?? visuals.surface);
+}
+
 export const STATUS_VISUALS = {
   [UNIT_STATUS.LEAK]: {
     Icon: MdWaterDamage,
     surface:
       "bg-statusLeak text-onStatusLeak animate-leak-blink motion-reduce:animate-none",
+    idleSurface: "bg-statusLeakCalm text-onStatusLeak",
     tileBorder: "border-2 border-transparent",
     windowBorder: "border border-white/40",
     glow: "shadow-[0_0_18px_2px_rgb(220_38_38/0.65)]",

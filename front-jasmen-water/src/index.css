@@ -42,7 +42,7 @@ body {
   --color-accent: #1fb5e6;
   --color-accent-rgb: 31 181 230;
   --color-brand-rgb: 27 95 220;
-
+  --status-leak-calm-bg: #7f1d1d;
   --status-leak-bg: #dc2626;
   --status-leak-fg: #ffffff;
   --status-leak-blink-off: #7f1d1d;

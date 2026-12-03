@@ -55,8 +55,8 @@ function BuildingDetails() {
 
       {/* Building Users */}
       <div className="surface-card p-[10px]">
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-[14px]">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600">
               <FaUsers className="text-lg text-white" />
             </div>
