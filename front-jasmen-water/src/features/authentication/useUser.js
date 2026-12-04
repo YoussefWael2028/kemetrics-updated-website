@@ -43,7 +43,20 @@ export function useUser() {
         return null;
       }
       const claims = claimsFromToken(token);
-      const userData = await getCurrentUser();
+      let userData;
+      try {
+        userData = await getCurrentUser();
+      } catch (err) {
+        const status = err?.response?.status;
+        // The saved token no longer matches a user (logged in elsewhere,
+        // logged out, or DB reseeded). Drop it and treat as logged out, so
+        // we stop re-sending the dead token on every component mount.
+        if (status === 400 || status === 401 || status === 403 || status === 404) {
+          localStorage.removeItem("WATER_USER_TOKEN");
+          return null;
+        }
+        throw err;
+      }
       const other = userData?.other || {};
       return {
         ...userData,
@@ -55,6 +68,8 @@ export function useUser() {
       };
     },
     retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: 5 * 60 * 1000,
   });
 
   const permissions = user?.permissions || [];
