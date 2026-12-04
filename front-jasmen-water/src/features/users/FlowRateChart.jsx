@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useChartColors } from "../../hooks/useChartColors";
 import { PieChart, Pie, Cell } from "recharts";
+import { useElementWidth } from "../../hooks/useElementWidth";
 
 const RADIAN = Math.PI / 180;
 const MAX_FLOW_RATE = 1024;
@@ -11,10 +12,8 @@ const data = [
   { name: "A", value: 80, seriesIndex: 3 },
 ];
 
-const cx = 150;
-const cy = 200;
-const iR = 50;
-const oR = 100;
+const MAX_GAUGE_WIDTH = 320;
+const GAUGE_PADDING = 12;
 
 const needle = (value, maxValue, cx, cy, iR, oR, color) => {
   const total = maxValue || MAX_FLOW_RATE;
@@ -46,18 +45,35 @@ const needle = (value, maxValue, cx, cy, iR, oR, color) => {
 function FlowRateChart({ flowRate = 0 }) {
   const [t] = useTranslation();
   const chartColors = useChartColors();
+  const [containerRef, containerWidth] = useElementWidth();
+  const gaugeWidth = Math.min(
+    containerWidth || MAX_GAUGE_WIDTH,
+    MAX_GAUGE_WIDTH,
+  );
+  const oR = Math.max((gaugeWidth - GAUGE_PADDING * 2) / 2, 40);
+  const iR = oR / 2;
+  const cx = gaugeWidth / 2;
+  const cy = oR + GAUGE_PADDING;
+  const gaugeHeight = cy + GAUGE_PADDING + 12;
 
-  // Normalize flowRate to be a value between 0 and MAX_FLOW_RATE
-  const normalizedFlowRate = Math.min(flowRate, MAX_FLOW_RATE); // Ensure flowRate does not exceed MAX_FLOW_RATE
+  const normalizedFlowRate = Math.min(
+    Math.max(Number(flowRate) || 0, 0),
+    MAX_FLOW_RATE,
+  );
 
   return (
     <div
       title={t("users.flowRate")}
-      className="h-[380px] bg-secondary p-[10px]"
+      className="surface-card w-full min-w-0 overflow-hidden p-[12px]"
     >
-      <h2 className="text-lg">{t("users.flowRate")}</h2>
-      <div className="flex items-center justify-center">
-        <PieChart width={400} height={500}>
+      <h2 className="mb-[10px] text-lg font-extrabold">
+        {t("users.flowRate")}
+      </h2>
+      <div
+        ref={containerRef}
+        className="flex w-full items-center justify-center"
+      >
+        <PieChart width={gaugeWidth} height={gaugeHeight}>
           <Pie
             dataKey="value"
             startAngle={180}

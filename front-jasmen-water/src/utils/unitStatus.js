@@ -50,7 +50,9 @@ export function getRemainingBalance(unit) {
   return unit.limit - unit.consumption;
 }
 
-function isLeakSuspected(unit, config) {
+function isLeakSuspected(unit, config, now) {
+  if (isOffline(unit, config, now)) return false;
+
   const hasFlowWhileValveClosed =
     !unit.valveOpen && unit.flowRate > config.closedValveMaxFlow;
 
@@ -77,7 +79,7 @@ function isLowBalance(unit, config) {
 export function getUnitStatus(unit, config = {}, now = Date.now()) {
   const settings = { ...DEFAULT_STATUS_CONFIG, ...config };
 
-  if (isLeakSuspected(unit, settings)) {
+  if (isLeakSuspected(unit, settings, now)) {
     return { status: UNIT_STATUS.LEAK, reason: null };
   }
 

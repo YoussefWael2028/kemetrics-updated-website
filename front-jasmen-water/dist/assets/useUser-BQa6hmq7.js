@@ -1,0 +1,1 @@
+import{u as n}from"./index-VAYv3dS9.js";import{w as a}from"./apiUsers-DhVKhlPb.js";function m(r){const{isLoading:e,data:s,error:u}=n({queryKey:["userInfo",r],queryFn:({queryKey:o})=>{const[,t]=o;return a(t)}});return{isLoading:e,userData:s,error:u}}export{m as u};

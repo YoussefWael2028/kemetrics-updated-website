@@ -21,14 +21,11 @@ function Status() {
       <section className="relative overflow-hidden rounded-3xl bg-hero-gradient p-[24px] text-white shadow-glow md:p-[36px]">
         <div className="relative z-10 flex items-center justify-between gap-[20px]">
           <div className="max-w-[560px]">
-            <p className="text-sm font-semibold uppercase tracking-widest text-sky-200">
-              {t("brand.tagline")}
-            </p>
-            <h2 className="mt-[6px] text-3xl font-extrabold leading-tight md:text-5xl">
-              {t("brand.heroTitle")}
+            <h2 className="text-3xl font-extrabold leading-tight md:text-5xl">
+              {t("brand.name")}
             </h2>
             <p className="mt-[6px] text-lg font-semibold text-sky-100 md:text-2xl">
-              {t("brand.heroSubtitle")}
+              {t("brand.tagline")}
             </p>
             <Link
               to="/buildings-map"

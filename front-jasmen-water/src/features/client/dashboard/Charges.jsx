@@ -11,56 +11,56 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import {
+  CHART_MARGIN,
+  getCategoryAxisProps,
+  getValueAxisProps,
+} from "../../../utils/chartHelpers";
 
 function Charges({ charges = [] }) {
   const { i18n, t } = useTranslation();
   const chartColors = useChartColors();
   const isRTL = i18n.language === "ar";
 
-  const chartData = charges.map((item) => ({
-    name: new Date(item.createdAt).toLocaleDateString("en-US"),
+  const chartData = (charges ?? []).map((item) => ({
+    name: new Date(item.createdAt).toLocaleDateString(
+      isRTL ? "ar-EG" : "en-US",
+    ),
     money: item.money,
   }));
 
   return (
-    <div className="h-[380px] w-full surface-card p-[10px] lg:w-[50%]">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg">{t("users.UserCharges")}</h2>
+    <div className="surface-card w-full min-w-0 overflow-hidden p-[12px] lg:w-[50%]">
+      <div className="mb-[10px] flex items-center justify-between">
+        <h2 className="text-lg font-extrabold">{t("users.UserCharges")}</h2>
       </div>
 
-      <ResponsiveContainer width="100%" height={400}>
-        <ComposedChart
-          data={chartData}
-          margin={{
-            top: 15,
-            right: isRTL ? 70 : 5,
-            bottom: 65,
-            left: isRTL ? 5 : 5,
-          }}
-        >
-          <CartesianGrid stroke={chartColors.grid} />
-          <XAxis
-            dataKey="name"
-            tick={chartColors.axisTick}
-            stroke={chartColors.axis}
-          />
-          <YAxis
-            tick={chartColors.axisTick}
-            stroke={chartColors.axis}
-            orientation={isRTL ? "right" : "left"}
-            tickCount={5}
-            mirror={isRTL}
-            dx={isRTL ? 15 : 0}
-          />
-          <Tooltip contentStyle={chartColors.tooltipStyle} />
-          <Bar dataKey="money" barSize={20} fill={chartColors.series[0]} />
-          <Line
-            type="monotone"
-            dataKey="money"
-            stroke={chartColors.series[2]}
-          />
-        </ComposedChart>
-      </ResponsiveContainer>
+      <div className="h-[340px] w-full min-w-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={chartData} margin={CHART_MARGIN}>
+            <CartesianGrid stroke={chartColors.grid} />
+            <XAxis
+              dataKey="name"
+              reversed={isRTL}
+              tick={chartColors.axisTick}
+              stroke={chartColors.axis}
+              {...getCategoryAxisProps(isRTL)}
+            />
+            <YAxis
+              tick={chartColors.axisTick}
+              stroke={chartColors.axis}
+              {...getValueAxisProps(isRTL)}
+            />
+            <Tooltip contentStyle={chartColors.tooltipStyle} />
+            <Bar dataKey="money" barSize={20} fill={chartColors.series[0]} />
+            <Line
+              type="monotone"
+              dataKey="money"
+              stroke={chartColors.series[2]}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }

@@ -8,6 +8,11 @@ import HealthRing from "../buildings/map/HealthRing";
 
 import userImage from "/user-avatar.jpg";
 
+function formatRoomNumber(roomNumber) {
+  const text = String(roomNumber ?? "").trim();
+  return text === "" ? "-" : text;
+}
+
 function getUsagePercent(user) {
   return user?.limit > 0
     ? Math.min((user.consumption / user.limit) * 100, 100)
@@ -43,15 +48,18 @@ function LastFiveUsers() {
                   className="h-[54px] w-[54px] rounded-full border-2 border-line object-cover"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-extrabold">{user?.userName}</p>
-                  <p className="truncate text-xs text-mutedText">
-                    {user?.email}
+                  <p className="line-clamp-2 break-words font-extrabold leading-tight">
+                    {user?.userName}
+                  </p>
+                  <p className="mt-[2px] truncate text-xs text-mutedText">
+                    {t("users.roomNumber")}:{" "}
+                    {formatRoomNumber(user?.roomNumber)}
                   </p>
                 </div>
                 <HealthRing
                   percent={usagePercent}
                   label={`${Math.round(usagePercent)}% ${t("users.consumption")}`}
-                  className="h-[56px] w-[56px] shrink-0 text-xs text-colorBrand"
+                  className="h-[64px] w-[64px] shrink-0 text-colorBrand"
                 />
               </Link>
             </li>

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { STATUS_VISUALS } from "./statusVisuals";
+import { getStatusSurface, STATUS_VISUALS } from "./statusVisuals";
 
 function StatusBadge({
   status,
@@ -7,9 +7,12 @@ function StatusBadge({
   detail,
   outlined = false,
   compact = false,
+  animated = true,
 }) {
   const [t] = useTranslation();
-  const { Icon, surface } = STATUS_VISUALS[status];
+  const { Icon } = STATUS_VISUALS[status];
+  const isActive = animated && count !== 0;
+  const surface = getStatusSurface(status, isActive);
   const label = t(`map.status.${status}`);
 
   const appearance = outlined ? "border border-current" : surface;

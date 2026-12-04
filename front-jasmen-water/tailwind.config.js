@@ -25,6 +25,7 @@ const config = {
         onStatusLow: "var(--status-low-fg)",
         statusOk: "var(--status-ok-bg)",
         onStatusOk: "var(--status-ok-fg)",
+        statusLeakCalm: "var(--status-leak-calm-bg)",
       },
       backgroundImage: {
         "brand-gradient": "var(--gradient-brand)",

@@ -1,0 +1,1 @@
+import{j as e,K as a}from"./index-VAYv3dS9.js";function i(){return e.jsx("div",{role:"status","aria-live":"polite",className:"surface-card flex items-center justify-center p-[30px]",children:e.jsx(a,{className:"h-[48px] w-[38px] animate-float-y motion-reduce:animate-none"})})}export{i as M};

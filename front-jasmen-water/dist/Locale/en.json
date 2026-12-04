@@ -1,5 +1,16 @@
 {
   "general": {
+    "deleteUserMessage": "Are you sure you want to delete this user?",
+    "errorTitle": "Something went wrong",
+    "errorMessage": "An unexpected error occurred. Reload the page to continue.",
+    "reload": "Reload",
+    "notAvailable": "N/A",
+    "quality": "Quality",
+    "goBack": "Go back",
+    "toggleMenu": "Toggle menu",
+    "close": "Close",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "arabic": "Arabic",
     "english": "English",
     "email": "Email",
@@ -47,7 +58,7 @@
     "mobileRequired": "Mobile is required",
     "limitRequired": "Limit is required",
     "roomNumberRequired": "Room number is required",
-    "taxRequired": "Tax is required",
+    "taxRequired": "Indebtedness is required",
     "statusRequired": "Status is required",
     "selectStatus": "Select status",
     "loading": "Loading...",
@@ -60,10 +71,10 @@
     "facebookPageRequired": "Facebook page link required",
     "instagramPageRequired": "Instagram page link required",
     "whatsAppNumberRequired": "Whatsapp number is required",
-    "taxValueRequired": "Tax value is required",
-    "taxReasonRequired": "Tax reason is required",
-    "taxValue": "Tax value",
-    "taxReason": "Tax reason",
+    "taxValueRequired": "Indebtedness value is required",
+    "taxReasonRequired": "Indebtedness reason is required",
+    "taxValue": "Indebtedness value",
+    "taxReason": "Indebtedness reason",
     "clientName": "Client name",
     "EGP": "EGP",
     "hello": "Hello",
@@ -72,6 +83,7 @@
     "minValue": "Value must be greater than or equal to 0"
   },
   "sidebar": {
+    "map": "Buildings map",
     "dashboard": "Dashboard",
     "users": "Users",
     "buildings": "Buildings",
@@ -84,11 +96,20 @@
   },
 
   "users": {
+ "resetView": "Reset view",
+    "zoomHint": "Scroll, pinch or drag to zoom and pan. Click a legend item to show or hide it.",
+    "whatsAppNumber": "WhatsApp number",
+    "noCharges": "No charges yet",
+    "seasonalPattern": "Seasonal pattern",
+    "pumpUtilizationRate": "Pump utilization rate",
+    "value": "Value",
+    "recommendationsTooltip": "Suggested actions based on the analysis",
+    "stable": "Stable",
     "users": "All users",
     "createUser": "Create a new user",
     "mobile": "Mobile",
     "roomNumber": "Room number",
-    "tax": "Tax",
+    "tax": "Indebtedness",
     "status": "Water status",
     "userInfo": "User information",
     "limit": "Limit",
@@ -129,16 +150,16 @@
     "resetFailed": "Reset failed",
     "Reset": "Reset user",
     "resetMessage": "Are you sure you need to reset limit & consumption for this user",
-    "addTax": "Add tax",
-    "taxSuccess": "Tax added successfully",
-    "taxError": "Failed to add tax",
-    "userTaxes": "User taxes",
-    "taxEditedSuccess": "Tax edited successfully",
-    "taxEditError": "Failed to edited tax",
-    "editTax": "Edit tax",
-    "deleteTaxMessage": "Are you sure you want to delete this tax",
-    "deletedTaxSuccessfully": "Tax deleted successfully",
-    "deletedTaxFailed": "Failed to delete tax",
+    "addTax": "Add indebtedness",
+    "taxSuccess": "Indebtedness added successfully",
+    "taxError": "Failed to add indebtedness",
+    "userTaxes": "User indebtedness",
+    "taxEditedSuccess": "Indebtedness edited successfully",
+    "taxEditError": "Failed to edited indebtedness",
+    "editTax": "Edit indebtedness",
+    "deleteTaxMessage": "Are you sure you want to delete this indebtedness",
+    "deletedTaxSuccessfully": "Indebtedness deleted successfully",
+    "deletedTaxFailed": "Failed to delete indebtedness",
     "showBill": "Show bill",
     "yourConsumption": "Your consumption",
     "userConsumption": "User consumption",
@@ -156,7 +177,9 @@
       "day": "Day",
       "week": "Week",
       "month": "Month",
-      "year": "Year"
+      "year": "Year",
+      "hour": "Hour",
+      "quarter": "Quarter"
     },
     "dateRange": "Date Range",
     "totalRecords": "Total Records",
@@ -506,6 +529,7 @@
     "title": "Your account"
   },
   "descriptions": {
+    "updateSettings": "Update the system settings",
     "translateBtn": "Arabic and english toggle button",
     "toggleLightAndDark": "Dark and light mode toggle button",
     "adminIcon": "Admin profile link",
@@ -519,7 +543,7 @@
     "resetUser": "reset consumption & limit for the user to be 0",
     "userConsumptionPer": "User consumption percentage value (%)",
     "usersStatistic": "Chart shows users charge money and also consumption",
-    "addTax": "Add tax to user (service) or anything else",
+    "addTax": "Add indebtedness to user (service) or anything else",
     "showBill": "Show user bill"
   },
   "client": {
@@ -531,6 +555,7 @@
     "year": "This year"
   },
   "buildings": {
+    "deleteBuilding": "Delete building",
     "buildings": "All buildings",
     "createBuilding": "Create a new building",
     "editBuilding": "Edit building",
@@ -574,5 +599,73 @@
     "noUnassignedUsers": "No unassigned users found",
     "assign": "Assign",
     "createUser": "Create User"
+  },
+  "connection": {
+    "title": "Live connection",
+    "connected": "Live",
+    "reconnecting": "Reconnecting",
+    "offline": "Offline",
+    "mock": "Demo data"
+  },
+  "map": {
+    "subtitle": "{{units}} units across {{buildings}} buildings",
+    "health": "Network health",
+    "view": {
+      "label": "Map view",
+      "skyline": "Skyline",
+      "cards": "Cards"
+    },
+    "alerts": {
+      "title": "Possible leaks"
+    },
+    "unit": {
+      "room": "Room",
+      "balance": "Balance"
+    },
+    "title": "Buildings map",
+    "status": {
+      "leak": "Leak suspected",
+      "inactive": "Inactive",
+      "low": "Low balance",
+      "ok": "Normal"
+    },
+    "legend": {
+      "title": "Status legend",
+      "leak": "Possible water leak (flashing)",
+      "inactive": "Valve closed or device offline",
+      "low": "Balance is about to run out",
+      "ok": "Working normally"
+    },
+    "reason": {
+      "valveClosed": "Valve closed",
+      "offline": "Device offline"
+    },
+    "filter": {
+      "label": "Filter by status",
+      "all": "All"
+    },
+    "threshold": {
+      "label": "Low balance threshold (%)"
+    },
+    "summary": {
+      "title": "Status summary"
+    },
+    "noUnits": "No units",
+    "noMatches": "No buildings match this filter"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "ocean": "Ocean"
+  },
+  "brand": {
+    "name": "Kemetrics",
+    "tagline": "The future of smart water management",
+    "welcome": "Welcome to Kemetrics",
+    "loginSubtitle": "Sign in to manage your water network with ease",
+    "secure": "High security",
+    "fast": "Lightning speed",
+    "easy": "Easy to use"
   }
 }

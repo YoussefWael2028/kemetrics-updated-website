@@ -1,0 +1,1 @@
+import{d as i,f as r}from"./index-VAYv3dS9.js";import{h as u}from"./apiUsers-DhVKhlPb.js";function o(){const e=i(),{mutate:t,isPending:s}=r({mutationFn:u,onSuccess:()=>{e.invalidateQueries({queryKey:["UsersData"]}),e.invalidateQueries({queryKey:["userInfo"]})}});return{isUpdating:s,updateUser:t}}export{o as u};

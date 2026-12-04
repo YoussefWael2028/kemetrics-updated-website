@@ -96,6 +96,8 @@
   },
 
   "users": {
+ "resetView": "Reset view",
+    "zoomHint": "Scroll, pinch or drag to zoom and pan. Click a legend item to show or hide it.",
     "whatsAppNumber": "WhatsApp number",
     "noCharges": "No charges yet",
     "seasonalPattern": "Seasonal pattern",
@@ -659,11 +661,9 @@
   },
   "brand": {
     "name": "Kemetrics",
-    "tagline": "Smart Water Anytime",
+    "tagline": "The future of smart water management",
     "welcome": "Welcome to Kemetrics",
     "loginSubtitle": "Sign in to manage your water network with ease",
-    "heroTitle": "Your water, in your hands",
-    "heroSubtitle": "Easy, fast and secure",
     "secure": "High security",
     "fast": "Lightning speed",
     "easy": "Easy to use"

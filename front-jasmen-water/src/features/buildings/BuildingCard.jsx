@@ -12,63 +12,67 @@ function BuildingCard({ building }) {
   const [t] = useTranslation();
 
   return (
-    <div className="group relative w-full max-w-sm mx-auto min-w-0">
+    <div className="group relative mx-auto w-full min-w-0 max-w-sm">
       {/* Building Shape Container */}
-      <div className="relative bg-primary rounded-xl shadow-2xl hover:shadow-3xl transition-all duration-500 hover:-translate-y-2 overflow-hidden min-w-0 border border-primary">
-        
+      <div className="hover:shadow-3xl relative min-w-0 overflow-hidden rounded-xl border border-primary bg-primary shadow-2xl transition-all duration-500 hover:-translate-y-2">
         {/* Building Facade */}
-        <div className="pt-4 pb-4 px-4">
-          
+        <div className="px-4 pb-4 pt-4">
           {/* Building Logo/Image */}
-          <div className="flex justify-center mb-3">
+          <div className="mb-3 flex justify-center">
             {building?.buildingLogo ? (
               <div className="relative">
                 <img
                   src={`${baseURL}${building.buildingLogo}`}
                   alt={`${building.buildingName} logo`}
-                  className="h-16 w-16 rounded-full object-cover border-4 border-secondary shadow-lg"
+                  className="h-16 w-16 rounded-full border-4 border-secondary object-cover shadow-lg"
                   onError={(e) => {
-                    e.target.style.display = 'none';
-                    e.target.nextSibling.style.display = 'flex';
+                    e.target.style.display = "none";
+                    e.target.nextSibling.style.display = "flex";
                   }}
                 />
-                <div className="absolute -bottom-1 -right-1 h-6 w-6 bg-blue-500 rounded-full flex items-center justify-center shadow-lg">
-                  <span className="text-white text-xs font-bold">{building?.userCount || 0}</span>
+                <div className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-blue-500 shadow-lg">
+                  <span className="text-xs font-bold text-white">
+                    {building?.userCount || 0}
+                  </span>
                 </div>
               </div>
             ) : (
               <div className="relative">
-                <div className="h-16 w-16 rounded-full border-4 border-primary flex items-center justify-center bg-secondary shadow-lg">
-                  <span className="text-textColor opacity-50 text-xs font-medium">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-primary bg-secondary shadow-lg">
+                  <span className="text-xs font-medium text-textColor opacity-50">
                     {t("buildings.noImage")}
                   </span>
                 </div>
-                <div className="absolute -bottom-1 -right-1 h-6 w-6 bg-blue-500 rounded-full flex items-center justify-center shadow-lg">
-                  <span className="text-white text-xs font-bold">{building?.userCount || 0}</span>
+                <div className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-blue-500 shadow-lg">
+                  <span className="text-xs font-bold text-white">
+                    {building?.userCount || 0}
+                  </span>
                 </div>
               </div>
             )}
           </div>
 
           {/* Building Name */}
-          <div className="text-center mb-3 px-2">
+          <div className="mb-3 px-2 text-center">
             <Tooltip content={building?.buildingName}>
-              <h3 className="text-lg font-bold text-textColor mb-2 group-hover:text-brandText transition-colors duration-200 break-words cursor-help">
+              <h3 className="mb-2 cursor-help break-words text-lg font-bold text-textColor transition-colors duration-200 group-hover:text-brandText">
                 {building?.buildingName}
               </h3>
             </Tooltip>
           </div>
 
           {/* Building Details - Windows Style */}
-          <div className="space-y-1.5 mb-3">
+          <div className="mb-3 space-y-1.5">
             {building?.buildingCode && (
-              <div className="bg-secondary rounded-lg p-2.5 shadow-inner">
+              <div className="rounded-lg bg-secondary p-2.5 shadow-inner">
                 <div className="flex items-start gap-2 text-xs">
-                  <div className="w-1.5 h-1.5 bg-blue-500 rounded-full flex-shrink-0 mt-1"></div>
-                  <div className="flex-1 min-w-0">
-                    <span className="font-medium text-textColor opacity-70 block mb-1">{t("buildings.buildingCode")}:</span>
+                  <div className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-blue-500"></div>
+                  <div className="min-w-0 flex-1">
+                    <span className="mb-1 block font-medium text-textColor opacity-70">
+                      {t("buildings.buildingCode")}:
+                    </span>
                     <Tooltip content={building.buildingCode}>
-                      <span className="text-textColor font-semibold break-words cursor-help block">
+                      <span className="block cursor-help break-words font-semibold text-textColor">
                         {building.buildingCode}
                       </span>
                     </Tooltip>
@@ -76,15 +80,17 @@ function BuildingCard({ building }) {
                 </div>
               </div>
             )}
-            
+
             {building?.buildingAddress && (
-              <div className="bg-secondary rounded-lg p-2.5 shadow-inner">
+              <div className="rounded-lg bg-secondary p-2.5 shadow-inner">
                 <div className="flex items-start gap-2 text-xs">
-                  <div className="w-1.5 h-1.5 bg-green-500 rounded-full flex-shrink-0 mt-1"></div>
-                  <div className="flex-1 min-w-0">
-                    <span className="font-medium text-textColor opacity-70 block mb-1">{t("buildings.buildingAddress")}:</span>
+                  <div className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-green-500"></div>
+                  <div className="min-w-0 flex-1">
+                    <span className="mb-1 block font-medium text-textColor opacity-70">
+                      {t("buildings.buildingAddress")}:
+                    </span>
                     <Tooltip content={building.buildingAddress}>
-                      <span className="text-textColor font-semibold break-words cursor-help block">
+                      <span className="block cursor-help break-words font-semibold text-textColor">
                         {building.buildingAddress}
                       </span>
                     </Tooltip>
@@ -92,15 +98,17 @@ function BuildingCard({ building }) {
                 </div>
               </div>
             )}
-            
+
             {building?.buildingDescription && (
-              <div className="bg-secondary rounded-lg p-2.5 shadow-inner">
+              <div className="rounded-lg bg-secondary p-2.5 shadow-inner">
                 <div className="flex items-start gap-2 text-xs">
-                  <div className="w-1.5 h-1.5 bg-purple-500 rounded-full flex-shrink-0 mt-1"></div>
-                  <div className="flex-1 min-w-0">
-                    <span className="font-medium text-textColor opacity-70 block mb-1">{t("buildings.buildingDescription")}:</span>
+                  <div className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-purple-500"></div>
+                  <div className="min-w-0 flex-1">
+                    <span className="mb-1 block font-medium text-textColor opacity-70">
+                      {t("buildings.buildingDescription")}:
+                    </span>
                     <Tooltip content={building.buildingDescription}>
-                      <span className="text-textColor font-semibold break-words cursor-help block">
+                      <span className="line-clamp-3 block cursor-help break-words font-semibold text-textColor">
                         {building.buildingDescription}
                       </span>
                     </Tooltip>
@@ -111,20 +119,24 @@ function BuildingCard({ building }) {
           </div>
 
           {/* Building Base - User Count */}
-          <div className="flex justify-center mb-3">
-            <Tooltip content={`${t("buildings.userCount")}: ${building?.userCount || 0}`}>
-              <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg max-w-full cursor-help">
-                <span className="truncate block">{t("buildings.userCount")}: {building?.userCount || 0}</span>
+          <div className="mb-3 flex justify-center">
+            <Tooltip
+              content={`${t("buildings.userCount")}: ${building?.userCount || 0}`}
+            >
+              <div className="max-w-full cursor-help rounded-full bg-gradient-to-r from-blue-500 to-purple-600 px-3 py-1 text-xs font-semibold text-white shadow-lg">
+                <span className="block truncate">
+                  {t("buildings.userCount")}: {building?.userCount || 0}
+                </span>
               </div>
             </Tooltip>
           </div>
         </div>
 
         {/* Building Foundation - Action Buttons */}
-        <div className="bg-primary px-3 py-2 rounded-b-xl border-t border-primary">
+        <div className="rounded-b-xl border-t border-primary bg-primary px-3 py-2">
           <div className="flex justify-center gap-2">
             <AddEditBuilding buildingToEdit={building}>
-              <button className="p-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-110 transform">
+              <button className="transform rounded-lg bg-blue-500 p-2 text-white shadow-lg transition-all duration-200 hover:scale-110 hover:bg-blue-600 hover:shadow-xl">
                 <CiEdit className="text-sm" />
                 <span className="sr-only">{t("buildings.editBuilding")}</span>
               </button>
@@ -132,9 +144,9 @@ function BuildingCard({ building }) {
 
             <DeleteBuilding buildingId={building?._id} />
 
-            <Link 
-              to={`/building/${building?._id}`} 
-              className="p-2 bg-green-500 hover:bg-green-600 text-white rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-110 transform"
+            <Link
+              to={`/building/${building?._id}`}
+              className="transform rounded-lg bg-green-500 p-2 text-white shadow-lg transition-all duration-200 hover:scale-110 hover:bg-green-600 hover:shadow-xl"
             >
               <BiShow className="text-sm" />
               <span className="sr-only">{t("general.view")}</span>
@@ -143,15 +155,15 @@ function BuildingCard({ building }) {
         </div>
 
         {/* Building Windows Effect */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-12 left-4 w-2 h-2 bg-blue-300 dark:bg-blue-500 rounded-full opacity-60"></div>
-          <div className="absolute top-12 right-4 w-2 h-2 bg-blue-300 dark:bg-blue-500 rounded-full opacity-60"></div>
-          <div className="absolute top-16 left-4 w-2 h-2 bg-blue-300 dark:bg-blue-500 rounded-full opacity-60"></div>
-          <div className="absolute top-16 right-4 w-2 h-2 bg-blue-300 dark:bg-blue-500 rounded-full opacity-60"></div>
+        <div className="pointer-events-none absolute inset-0">
+          <div className="absolute left-4 top-12 h-2 w-2 rounded-full bg-blue-300 opacity-60 dark:bg-blue-500"></div>
+          <div className="absolute right-4 top-12 h-2 w-2 rounded-full bg-blue-300 opacity-60 dark:bg-blue-500"></div>
+          <div className="absolute left-4 top-16 h-2 w-2 rounded-full bg-blue-300 opacity-60 dark:bg-blue-500"></div>
+          <div className="absolute right-4 top-16 h-2 w-2 rounded-full bg-blue-300 opacity-60 dark:bg-blue-500"></div>
         </div>
 
         {/* Hover Effect Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/0 via-purple-50/0 to-pink-50/0 group-hover:from-blue-50/20 group-hover:via-purple-50/20 group-hover:to-pink-50/20 dark:group-hover:from-blue-900/10 dark:group-hover:via-purple-900/10 dark:group-hover:to-pink-900/10 transition-all duration-300 rounded-xl pointer-events-none"></div>
+        <div className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-br from-blue-50/0 via-purple-50/0 to-pink-50/0 transition-all duration-300 group-hover:from-blue-50/20 group-hover:via-purple-50/20 group-hover:to-pink-50/20 dark:group-hover:from-blue-900/10 dark:group-hover:via-purple-900/10 dark:group-hover:to-pink-900/10"></div>
       </div>
     </div>
   );
