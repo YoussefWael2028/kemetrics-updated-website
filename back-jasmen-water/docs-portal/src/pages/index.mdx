@@ -1,0 +1,76 @@
+---
+title: Jasmen Water Developer Portal
+description: Build web and mobile clients on the Jasmen Water smart-metering platform — REST, realtime and architecture in one place.
+hide_table_of_contents: true
+---
+
+import Link from '@docusaurus/Link';
+
+<div className="jw-hero">
+<div className="container">
+
+# Build on Jasmen Water
+
+<p>Everything a web or mobile client needs to manage customers, buildings and prepaid water meters — and to watch those meters live. The REST and realtime references are generated from the backend's own contracts, so they always match production.</p>
+
+<Link className="button button--primary button--lg" to="/docs/intro">Get started</Link>
+<Link className="button button--secondary button--lg" to="/api-reference">REST API reference</Link>
+<Link className="button button--secondary button--lg" to="/realtime">Realtime events</Link>
+
+</div>
+</div>
+
+<div className="container margin-vert--xl">
+
+## Where to start
+
+<div className="jw-cards">
+  <Link className="jw-card" to="/docs/intro"><strong>Getting started</strong><span>Base URLs, your first authenticated call and how the pieces fit.</span></Link>
+  <Link className="jw-card" to="/docs/client-phases"><strong>Client build phases</strong><span>Ship a React or Flutter client in four testable phases.</span></Link>
+  <Link className="jw-card" to="/docs/guides/authentication"><strong>Authentication</strong><span>The <code>access_token</code> header, session restore and logout.</span></Link>
+  <Link className="jw-card" to="/docs/guides/realtime-quickstart"><strong>Realtime quickstart</strong><span>Connect Socket.IO, watch a meter, send valve and limit commands.</span></Link>
+  <Link className="jw-card" to="/docs/guides/flows/charging"><strong>Charging a meter</strong><span>The REST + realtime sequence behind a prepaid top-up.</span></Link>
+  <Link className="jw-card" to="/docs/news/overview"><strong>What's new</strong><span>Dated changes to the API, roles and clients.</span></Link>
+</div>
+
+## How this portal is built
+
+The backend repository owns both contracts. On every portal build, a script copies them into the site, so there is never a second, hand-edited copy to drift out of date.
+
+<div className="diagram-frame">
+
+```mermaid
+flowchart LR
+  subgraph BE["Backend repo · back-jasmen-water"]
+    CODE["Express + Socket.IO + MQTT<br/>routes · controllers · models"]
+    OAS["openapi/openapi.yaml<br/>REST contract"]
+    AAS["asyncapi/asyncapi.yaml<br/>Realtime contract"]
+    CODE -. "kept in sync by<br/>backend devs" .-> OAS
+    CODE -. "kept in sync by<br/>backend devs" .-> AAS
+  end
+
+  subgraph BUILD["docs-portal build"]
+    COPY["scripts/copy-specs.mjs<br/>prestart / prebuild"]
+    SCALAR["Scalar (CDN)<br/>/api-reference"]
+    RT["AsyncAPI viewer<br/>/realtime"]
+    DOCU["Docusaurus 3 + Mermaid<br/>guides · news · architecture"]
+  end
+
+  OAS --> COPY
+  AAS --> COPY
+  COPY --> SCALAR
+  COPY --> RT
+  SCALAR --> PORTAL
+  RT --> PORTAL
+  DOCU --> PORTAL["Developer Portal<br/>(Vercel)"]
+
+  PORTAL --> WEB["Web dashboard<br/>React + Vite"]
+  PORTAL --> MOB["Mobile app<br/>Flutter"]
+  PORTAL --> INT["Integrators<br/>meters · scripts"]
+```
+
+<p className="diagram-frame__caption">Specs flow one way: backend → portal → client teams.</p>
+
+</div>
+
+</div>
