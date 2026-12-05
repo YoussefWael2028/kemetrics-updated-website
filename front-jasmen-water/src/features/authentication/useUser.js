@@ -8,8 +8,26 @@ const MOCK_ADMIN_USER = {
   token: "mock-token",
   type: true,
   id: "mock-admin",
+  adminRole: "superadmin",
+  permissions: ["*"],
   other: { userName: "Demo Admin", email: "demo@example.com" },
 };
+
+function claimsFromToken(token) {
+  try {
+    const decoded = jwtDecode(token);
+    return {
+      type: Boolean(decoded?.isAdmin),
+      id: decoded?._id,
+      adminRole: decoded?.role || (decoded?.isAdmin ? "admin" : "client"),
+      permissions: Array.isArray(decoded?.permissions)
+        ? decoded.permissions
+        : [],
+    };
+  } catch {
+    return { type: false, id: null, adminRole: "client", permissions: [] };
+  }
+}
 
 export function useUser() {
   const {
@@ -24,17 +42,41 @@ export function useUser() {
       if (!token) {
         return null;
       }
-      const decoded = jwtDecode(token);
-      const userData = await getCurrentUser();
+      const claims = claimsFromToken(token);
+      let userData;
+      try {
+        userData = await getCurrentUser();
+      } catch (err) {
+        const status = err?.response?.status;
+        // The saved token no longer matches a user (logged in elsewhere,
+        // logged out, or DB reseeded). Drop it and treat as logged out, so
+        // we stop re-sending the dead token on every component mount.
+        if (status === 400 || status === 401 || status === 403 || status === 404) {
+          localStorage.removeItem("WATER_USER_TOKEN");
+          return null;
+        }
+        throw err;
+      }
+      const other = userData?.other || {};
       return {
         ...userData,
         token,
-        type: decoded?.isAdmin,
-        id: decoded?._id,
+        ...claims,
+        adminRole: other.adminRole || other.role || claims.adminRole,
+        permissions:
+          other.permissions?.length > 0 ? other.permissions : claims.permissions,
       };
     },
     retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: 5 * 60 * 1000,
   });
+
+  const permissions = user?.permissions || [];
+  const hasPermission = (perm) =>
+    user?.adminRole === "superadmin" ||
+    permissions.includes("*") ||
+    permissions.includes(perm);
 
   return {
     user,
@@ -42,6 +84,9 @@ export function useUser() {
     isAuthenticated: user?.role === "authenticated",
     type: user?.type,
     id: user?.id,
+    adminRole: user?.adminRole,
+    permissions,
+    hasPermission,
     error,
   };
 }
