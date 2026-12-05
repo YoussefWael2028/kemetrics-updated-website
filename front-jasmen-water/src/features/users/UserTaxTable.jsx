@@ -3,9 +3,18 @@ import Table from "../../ui/Table";
 import UserTaxRow from "./UserTaxRow";
 import Row from "../../ui/Row";
 import ShowBill from "./ShowBill";
+import InfiniteList from "../../ui/InfiniteList";
+import { useChunkedList } from "../../hooks/useChunkedList";
 
 function UserTaxTable({ userData }) {
   const [t] = useTranslation();
+
+  const { visible, hasNextPage, fetchNextPage } = useChunkedList(
+    userData?.tax,
+    {
+      chunkSize: 20,
+    },
+  );
 
   const total =
     userData?.tax?.reduce((acc, curr) => Number(acc) + Number(curr.value), 0) ||
@@ -20,9 +29,7 @@ function UserTaxTable({ userData }) {
               {t("users.userTaxes")}: <span>{total}</span>
             </h2>
           ) : (
-            <h2 className="text-lg">
-              {t("users.userTaxes")}
-            </h2>
+            <h2 className="text-lg">{t("users.userTaxes")}</h2>
           )}
 
           <ShowBill user={userData} />
@@ -30,19 +37,26 @@ function UserTaxTable({ userData }) {
       </div>
 
       {userData?.tax?.length > 0 && (
-        <Table>
-          <Table.Header>
-            <Table.Cell isHeader>{t("general.taxReason")}</Table.Cell>
-            <Table.Cell isHeader>{t("general.taxValue")}</Table.Cell>
-            <Table.Cell isHeader>{t("general.actions")}</Table.Cell>
-          </Table.Header>
-          <Table.Body
-            data={userData?.tax}
-            render={(singleTax) => (
-              <UserTaxRow singleTax={singleTax} key={singleTax?._id} />
-            )}
-          />
-        </Table>
+        <InfiniteList
+          label={t("users.userTaxes")}
+          loadedCount={visible.length}
+          hasNextPage={hasNextPage}
+          fetchNextPage={fetchNextPage}
+        >
+          <Table>
+            <Table.Header>
+              <Table.Cell isHeader>{t("general.taxReason")}</Table.Cell>
+              <Table.Cell isHeader>{t("general.taxValue")}</Table.Cell>
+              <Table.Cell isHeader>{t("general.actions")}</Table.Cell>
+            </Table.Header>
+            <Table.Body
+              data={visible}
+              render={(singleTax) => (
+                <UserTaxRow singleTax={singleTax} key={singleTax?._id} />
+              )}
+            />
+          </Table>
+        </InfiniteList>
       )}
     </>
   );

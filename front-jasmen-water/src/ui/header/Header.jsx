@@ -18,7 +18,7 @@ function Header({ toggleSidebar }) {
       <div className="flex items-center gap-[10px] md:gap-[20px]">
         <ToggleSidebar toggleSidebar={toggleSidebar} />
       </div>
-      <div className="flex items-center justify-center gap-[10px] md:gap-[20px]">
+      <div className="flex min-w-0 items-center justify-center gap-[6px] sm:gap-[10px] md:gap-[20px]">
         <ConnectionIndicator />
         <TranslationButton />
         <DarkModeToggle />
@@ -28,7 +28,7 @@ function Header({ toggleSidebar }) {
             type="button"
             title={t("descriptions.adminIcon")}
             aria-label={t("descriptions.adminIcon")}
-            className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-brand-gradient text-lg text-white shadow-glow transition-transform hover:scale-105"
+            className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full bg-brand-gradient text-lg text-white shadow-glow transition-transform hover:scale-105"
             onClick={() => navigate("/account")}
           >
             <CiUser aria-hidden="true" />

@@ -1,22 +1,28 @@
 import { useTranslation } from "react-i18next";
-import { FaUser, FaEnvelope, FaMobile, FaUserPlus, FaSearch } from "react-icons/fa";
-import { MdKeyboardArrowLeft, MdKeyboardArrowRight } from "react-icons/md";
+import {
+  FaUser,
+  FaEnvelope,
+  FaMobile,
+  FaUserPlus,
+  FaSearch,
+} from "react-icons/fa";
 
 import Input from "../../ui/Input";
 import Spinner from "../../ui/spinner/Spinner";
 import Empty from "../../ui/Empty";
+import InfiniteList from "../../ui/InfiniteList";
 
-function AssignUserList({ 
-  users, 
-  onAssign, 
-  isAssigning, 
-  searchTerm, 
+function AssignUserList({
+  users,
+  onAssign,
+  isAssigning,
+  searchTerm,
   onSearchChange,
-  currentPage,
-  totalPages,
-  totalUnassignedUsers,
-  onPageChange,
-  isLoading
+  hasNextPage,
+  isFetchingNextPage,
+  isFetchNextPageError,
+  fetchNextPage,
+  isLoading,
 }) {
   const [t] = useTranslation();
 
@@ -24,21 +30,9 @@ function AssignUserList({
     return <Spinner height="h-64" />;
   }
 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      onPageChange(currentPage + 1);
-    }
-  };
-
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      onPageChange(currentPage - 1);
-    }
-  };
-
   return (
     <div className="w-full max-w-2xl">
-      <h2 className="text-xl font-semibold text-textColor mb-6">
+      <h2 className="mb-6 text-xl font-semibold text-textColor">
         {t("buildings.assignUser")}
       </h2>
 
@@ -53,92 +47,63 @@ function AssignUserList({
       </div>
 
       {/* Users List */}
-      <div className="max-h-96 overflow-y-auto space-y-3 mb-4">
-        {users.length === 0 ? (
-          <Empty message={t("buildings.noUnassignedUsers")} />
-        ) : (
-          users.map((user) => (
-            <div
-              key={user._id}
-              className="flex items-center justify-between p-4 bg-primary rounded-lg border border-primary shadow-sm hover:shadow-md transition-shadow duration-200"
-            >
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg">
-                  <FaUser className="text-white text-lg" />
-                </div>
-                <div>
-                  <h4 className="font-semibold text-textColor text-lg">
-                    {user.userName}
-                  </h4>
-                  <div className="flex items-center gap-4 text-sm text-textColor opacity-70 mt-1">
-                    <div className="flex items-center gap-1">
-                      <FaEnvelope className="text-blue-500" />
-                      <span className="truncate max-w-32">{user.email}</span>
+      <div className="mb-4 max-h-96 overflow-y-auto">
+        <InfiniteList
+          label={t("buildings.assignUser")}
+          loadedCount={users.length}
+          hasNextPage={hasNextPage}
+          isFetchingNextPage={isFetchingNextPage}
+          isError={isFetchNextPageError}
+          fetchNextPage={fetchNextPage}
+          hideFooterWhenEmpty
+          showBackToTop={false}
+        >
+          <div className="space-y-3">
+            {users.length === 0 ? (
+              <Empty message={t("buildings.noUnassignedUsers")} />
+            ) : (
+              users.map((user) => (
+                <div
+                  key={user._id}
+                  className="flex items-center justify-between rounded-lg border border-primary bg-primary p-4 shadow-sm transition-shadow duration-200 hover:shadow-md"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 shadow-lg">
+                      <FaUser className="text-lg text-white" />
                     </div>
-                    <div className="flex items-center gap-1">
-                      <FaMobile className="text-green-500" />
-                      <span>{user.mobile}</span>
+                    <div>
+                      <h4 className="text-lg font-semibold text-textColor">
+                        {user.userName}
+                      </h4>
+                      <div className="mt-1 flex items-center gap-4 text-sm text-textColor opacity-70">
+                        <div className="flex items-center gap-1">
+                          <FaEnvelope className="text-blue-500" />
+                          <span className="max-w-32 truncate">
+                            {user.email}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <FaMobile className="text-green-500" />
+                          <span>{user.mobile}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
+                  <button
+                    onClick={() => onAssign(user._id)}
+                    disabled={isAssigning}
+                    className="transform rounded-lg bg-gradient-to-r from-purple-500 to-purple-600 p-3 text-white shadow-lg transition-all duration-200 hover:scale-110 hover:from-purple-600 hover:to-purple-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+                    title={t("buildings.assign")}
+                  >
+                    <FaUserPlus className="text-lg" />
+                    <span className="sr-only">{t("buildings.assign")}</span>
+                  </button>
                 </div>
-              </div>
-              <button
-                onClick={() => onAssign(user._id)}
-                disabled={isAssigning}
-                className="p-3 bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-110 transform disabled:opacity-50 disabled:cursor-not-allowed"
-                title={t("buildings.assign")}
-              >
-                <FaUserPlus className="text-lg" />
-                <span className="sr-only">{t("buildings.assign")}</span>
-              </button>
-            </div>
-          ))
-        )}
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between rounded-md border-[2px] border-primary bg-secondary p-[10px] mt-4">
-          <p className="flex gap-[4px] text-textColor text-sm">
-            {t("general.showing")}{" "}
-            <span className="font-semibold">{(currentPage - 1) * 10 + 1}</span>{" "}
-            {t("general.to")}{" "}
-            <span className="font-semibold">
-              {currentPage === totalPages ? totalUnassignedUsers : currentPage * 10}
-            </span>{" "}
-            {t("general.of")} <span className="font-semibold">{totalUnassignedUsers}</span>{" "}
-            {t("general.results")}
-          </p>
-
-          <div className="flex items-center justify-between gap-[20px]">
-            <button
-              className={`flex items-center justify-between gap-[5px] text-textColor ${
-                currentPage === 1 ? "cursor-not-allowed opacity-50" : "hover:text-brandText"
-              }`}
-              onClick={handlePreviousPage}
-              disabled={currentPage === 1}
-            >
-              <MdKeyboardArrowLeft className="text-2xl rtl:scale-[-1]" />
-              <span>{t("general.previous")}</span>
-            </button>
-
-            <span className="text-textColor text-sm">
-              {t("general.of")} {currentPage} / {totalPages}
-            </span>
-
-            <button
-              className={`flex items-center justify-between gap-[5px] text-textColor ${
-                currentPage === totalPages ? "cursor-not-allowed opacity-50" : "hover:text-brandText"
-              }`}
-              onClick={handleNextPage}
-              disabled={currentPage === totalPages}
-            >
-              <span>{t("general.next")}</span>
-              <MdKeyboardArrowRight className="text-2xl rtl:scale-[-1]" />
-            </button>
+              ))
+            )}
           </div>
-        </div>
-      )}
+        </InfiniteList>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FaPlus, FaUserPlus } from "react-icons/fa";
 
@@ -13,21 +13,14 @@ import toast from "react-hot-toast";
 function AssignUsers({ buildingId }) {
   const [t] = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
-  const [page, setPage] = useState(1);
-  const limit = 10;
-
-  // Reset page to 1 when search term changes
-  useEffect(() => {
-    setPage(1);
-  }, [searchTerm]);
-
   const {
     users: unassignedUsers,
-    totalPages,
-    totalUnassignedUsers,
-    currentPage,
     isLoading,
-  } = useUnassignedUsers(page, limit);
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  } = useUnassignedUsers({ loadAll: Boolean(searchTerm.trim()) });
 
   const { assignUser, isAssigning } = useAssignUserToBuilding();
   const { addUser, isAdding } = useAddUserToBuilding();
@@ -101,10 +94,10 @@ function AssignUsers({ buildingId }) {
             isAssigning={isAssigning}
             searchTerm={searchTerm}
             onSearchChange={setSearchTerm}
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalUnassignedUsers={totalUnassignedUsers}
-            onPageChange={setPage}
+            hasNextPage={hasNextPage}
+            isFetchingNextPage={isFetchingNextPage}
+            isFetchNextPageError={isFetchNextPageError}
+            fetchNextPage={fetchNextPage}
             isLoading={isLoading}
           />
         </Modal.Window>

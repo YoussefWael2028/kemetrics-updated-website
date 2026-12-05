@@ -9,7 +9,7 @@ function DarkModeToggle() {
     <select
       aria-label={t("theme.label")}
       title={t("descriptions.toggleLightAndDark")}
-      className="cursor-pointer rounded-xl border border-line bg-primary px-[8px] py-[6px] text-sm font-semibold text-textColor outline-none focus-visible:ring-2 focus-visible:ring-colorBrand"
+      className="min-w-0 max-w-[88px] cursor-pointer rounded-xl border border-line bg-primary px-[8px] py-[6px] text-sm font-semibold text-textColor outline-none focus-visible:ring-2 focus-visible:ring-colorBrand sm:max-w-none"
       value={theme}
       onChange={(event) => setTheme(event.target.value)}
     >

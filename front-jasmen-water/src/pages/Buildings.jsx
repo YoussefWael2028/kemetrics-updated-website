@@ -8,15 +8,25 @@ import Heading from "../ui/Heading";
 import Row from "../ui/Row";
 import AddEditBuilding from "../features/buildings/AddEditBuilding";
 import Button from "../ui/Button";
+import SegmentedToggle from "../ui/SegmentedToggle";
 import { useBuildings } from "../features/buildings/useBuildings";
 import Spinner from "../ui/spinner/Spinner";
 import Empty from "../ui/Empty";
+import InfiniteList from "../ui/InfiniteList";
+import ListCountChip from "../ui/ListCountChip";
+import { useChunkedList } from "../hooks/useChunkedList";
+import { useScrollRestoration } from "../hooks/useScrollRestoration";
 
 function Buildings() {
   const [t] = useTranslation();
   const [viewMode, setViewMode] = useState("table");
 
   const { isLoading, buildings, error } = useBuildings();
+  const { visible, total, hasNextPage, fetchNextPage } = useChunkedList(
+    buildings,
+    { chunkSize: 12, resetKey: viewMode },
+  );
+  useScrollRestoration("buildings-list", !isLoading);
 
   if (isLoading) return <Spinner height="h-[calc(100vh-160px)]" />;
   if (error) return <Empty message={t("general.failedToGetData")} />;
@@ -26,45 +36,27 @@ function Buildings() {
       <div className="surface-card p-[10px]">
         <Row>
           <Heading>{t("buildings.buildings")}</Heading>
-          <div className="flex items-center gap-4">
-            {/* View Toggle */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-pressed={viewMode === "table"}
-                onClick={() => setViewMode("table")}
-                className={`flex items-center gap-2 rounded-xl px-3 py-2 font-semibold transition-colors duration-200 ${
-                  viewMode === "table"
-                    ? "bg-brand-gradient text-white shadow-glow"
-                    : "bg-primary text-textColor hover:bg-secondary"
-                }`}
-              >
-                <FaTable />
-                {t("buildings.tableView")}
-              </button>
-              <button
-                type="button"
-                aria-pressed={viewMode === "card"}
-                onClick={() => setViewMode("card")}
-                className={`flex items-center gap-2 rounded-xl px-3 py-2 font-semibold transition-colors duration-200 ${
-                  viewMode === "card"
-                    ? "bg-brand-gradient text-white shadow-glow"
-                    : "bg-primary text-textColor hover:bg-secondary"
-                }`}
-              >
-                <FaTh />
-                {t("buildings.cardView")}
-              </button>
-            </div>
+          <div className="flex w-full flex-col gap-[10px] sm:w-[300px] xl:w-auto xl:flex-row xl:items-center">
+            <SegmentedToggle
+              label={t("buildings.viewMode")}
+              value={viewMode}
+              onChange={setViewMode}
+              className="xl:w-[300px]"
+              options={[
+                {
+                  value: "table",
+                  label: t("buildings.tableView"),
+                  icon: FaTable,
+                },
+                { value: "card", label: t("buildings.cardView"), icon: FaTh },
+              ]}
+            />
 
-            {/* Create Building Button */}
             <AddEditBuilding>
-              <div className="w-[200px]">
-                <Button>
-                  <span className="flex items-center justify-around">
-                    {t("buildings.createBuilding")}
-                    <FaPlus />
-                  </span>
+              <div className="w-full xl:w-[300px]">
+                <Button size="action">
+                  <FaPlus />
+                  {t("buildings.createBuilding")}
                 </Button>
               </div>
             </AddEditBuilding>
@@ -72,17 +64,28 @@ function Buildings() {
         </Row>
       </div>
 
-      {/* Content based on view mode */}
       {!buildings?.length ? (
         <Empty message={t("buildings.noBuildings")} />
-      ) : viewMode === "table" ? (
-        <BuildingsTable />
       ) : (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {buildings.map((building) => (
-            <BuildingCard key={building._id} building={building} />
-          ))}
-        </div>
+        <InfiniteList
+          label={t("buildings.buildings")}
+          loadedCount={visible.length}
+          hasNextPage={hasNextPage}
+          fetchNextPage={fetchNextPage}
+        >
+          <div className="flex justify-end">
+            <ListCountChip count={total} />
+          </div>
+          {viewMode === "table" ? (
+            <BuildingsTable buildings={visible} />
+          ) : (
+            <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {visible.map((building) => (
+                <BuildingCard key={building._id} building={building} />
+              ))}
+            </div>
+          )}
+        </InfiniteList>
       )}
     </div>
   );

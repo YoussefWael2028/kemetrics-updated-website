@@ -11,7 +11,7 @@ export function getCategoryAxisProps(isRTL) {
     textAnchor: isRTL ? "start" : "end",
     height: 64,
     padding: { left: 24, right: 24 },
-    tickFormatter: shortenLabel,
+    tickFormatter: (value) => shortenLabel(value),
   };
 }
 

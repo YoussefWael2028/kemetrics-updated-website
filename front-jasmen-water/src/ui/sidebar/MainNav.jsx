@@ -45,7 +45,7 @@ const links = [
     permission: "settings:write",
   },
   {
-    title: "Admins",
+    title: "sidebar.admins",
     icon: <MdAdminPanelSettings />,
     to: "/admins",
     permission: "admins:manage",
@@ -80,7 +80,7 @@ function MainNav({ closeSidebar }) {
   const linksToDisplay =
     type === true
       ? links.filter(
-          (link) => !link.permission || hasPermission(link.permission)
+          (link) => !link.permission || hasPermission(link.permission),
         )
       : clientLinks;
 

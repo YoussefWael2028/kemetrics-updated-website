@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 export function useElementWidth() {
-  const elementRef = useRef(null);
+  const [element, setElement] = useState(null);
   const [width, setWidth] = useState(0);
 
   useEffect(() => {
-    const element = elementRef.current;
     if (!element) return undefined;
 
     setWidth(element.clientWidth);
@@ -15,7 +14,7 @@ export function useElementWidth() {
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, []);
+  }, [element]);
 
-  return [elementRef, width];
+  return [setElement, width];
 }

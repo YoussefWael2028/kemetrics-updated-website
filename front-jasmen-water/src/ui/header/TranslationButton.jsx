@@ -32,7 +32,7 @@ function TranslationButton() {
     <select
       title={t("descriptions.translateBtn")}
       aria-label={t("descriptions.translateBtn")}
-      className="cursor-pointer rounded-xl border border-line bg-primary px-[8px] py-[6px] text-sm font-semibold text-textColor outline-none focus-visible:ring-2 focus-visible:ring-colorBrand"
+      className="min-w-0 max-w-[88px] cursor-pointer rounded-xl border border-line bg-primary px-[8px] py-[6px] text-sm font-semibold text-textColor outline-none focus-visible:ring-2 focus-visible:ring-colorBrand sm:max-w-none"
       onChange={handleChange}
       value={languageNow}
     >

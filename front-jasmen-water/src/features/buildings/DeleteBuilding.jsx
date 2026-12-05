@@ -28,7 +28,7 @@ function DeleteBuilding({ buildingId }) {
     <Modal>
       <Modal.Open opens="deleteBuilding">
         <button
-          className={`p-2 bg-red-500 hover:bg-red-600 text-white rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-110 transform ${isDeleting ? "cursor-not-allowed opacity-50" : ""}`}
+          className={`flex h-[44px] w-[44px] transform items-center justify-center rounded-lg bg-red-500 text-white shadow-lg transition-all duration-200 hover:scale-110 hover:bg-red-600 hover:shadow-xl sm:h-[36px] sm:w-[36px] ${isDeleting ? "cursor-not-allowed opacity-50" : ""}`}
           disabled={isDeleting}
         >
           <AiOutlineDelete className="text-sm" />

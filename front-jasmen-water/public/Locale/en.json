@@ -1,5 +1,12 @@
 {
   "general": {
+    "resultCount_one": "{{count}} result",
+    "resultCount_other": "{{count}} results",
+    "retry": "Try again",
+    "loadMore": "Show more",
+    "loadFailed": "Could not load more results.",
+    "backToTop": "Back to top",
+    "allLoaded": "All results shown",
     "deleteUserMessage": "Are you sure you want to delete this user?",
     "errorTitle": "Something went wrong",
     "errorMessage": "An unexpected error occurred. Reload the page to continue.",
@@ -33,12 +40,7 @@
     "description": "Description",
     "image": "Image",
     "actions": "Actions",
-    "showing": "Showing",
-    "to": "To",
     "of": "Of",
-    "results": "Results",
-    "previous": "Previous",
-    "next": "Next",
     "maxCapacity": "Max capacity",
     "maxCapacityRequired": "Max capacity is required",
     "numbersOnly": "Numbers only",
@@ -83,6 +85,7 @@
     "minValue": "Value must be greater than or equal to 0"
   },
   "sidebar": {
+    "admins": "Admins",
     "map": "Buildings map",
     "dashboard": "Dashboard",
     "users": "Users",
@@ -94,10 +97,14 @@
     "profile": "Profile",
     "overview": "Overview"
   },
-
   "users": {
- "resetView": "Reset view",
-    "zoomHint": "Scroll, pinch or drag to zoom and pan. Click a legend item to show or hide it.",
+    "searchPlaceholder": "Search by name, email or room number",
+    "filter": {
+      "all": "All",
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "noMatches": "No users match your search.",
     "whatsAppNumber": "WhatsApp number",
     "noCharges": "No charges yet",
     "seasonalPattern": "Seasonal pattern",
@@ -110,7 +117,7 @@
     "mobile": "Mobile",
     "roomNumber": "Room number",
     "tax": "Indebtedness",
-    "status": "Water status",
+    "status": "Status",
     "userInfo": "User information",
     "limit": "Limit",
     "consumption": "User consumption",
@@ -184,10 +191,10 @@
     "dateRange": "Date Range",
     "totalRecords": "Total Records",
     "totalConsumption": "Total Consumption",
-    "avgConsumption": "Average Consumption",
+    "avgConsumption": "Avg Consumption",
     "maxConsumption": "Max Consumption",
     "minConsumption": "Min Consumption",
-    "avgFlowRate": "Average Flow Rate",
+    "avgFlowRate": "Avg Flow Rate",
     "maxFlowRate": "Max Flow Rate",
     "minFlowRate": "Min Flow Rate",
     "totalReadings": "Total Readings",
@@ -197,11 +204,7 @@
     "overallTotalConsumption": "Overall Total Consumption",
     "trendAnalysis": "Trend Analysis",
     "trendDirection": "Trend Direction",
-    "trend": {
-      "increasing": "Increasing",
-      "decreasing": "Decreasing",
-      "stable": "Stable"
-    },
+    "trend": "Trend",
     "totalGrowthPercent": "Total Growth %",
     "trendMagnitude": "Trend Magnitude",
     "rSquaredScore": "R² Score",
@@ -218,11 +221,11 @@
     "resetTotalMoneyFailed": "Failed to reset total money",
     "charge": "Charge",
     "amount": "Amount",
-    "time":"Charge time",
-    "date":"Charge date",
-    "charges":"Charges",
-    "showCharges":"Show update charges",
-    "hideCharges":"Hide update charges",
+    "time": "Charge time",
+    "date": "Date",
+    "charges": "Charges",
+    "showCharges": "Show update charges",
+    "hideCharges": "Hide update charges",
     "deleteChargeTitle": "Delete Charge",
     "deleteChargeMessage": "Are you sure you want to delete this charge? This action cannot be undone.",
     "deleteChargeConfirm": "Yes, delete it!",
@@ -270,8 +273,6 @@
     "risk": "Risk",
     "days": "days",
     "baselineMetrics": "Baseline Metrics",
-    "avgConsumption": "Avg Consumption",
-    "avgFlowRate": "Avg Flow Rate",
     "avgStatusChanges": "Avg Status Changes",
     "baselineDays": "Baseline Days",
     "leakPatternsDetected": "Leak Patterns Detected",
@@ -297,7 +298,7 @@
     "requiresImmediateAttention": "Requires Immediate Attention",
     "sensitivityThreshold": "Sensitivity threshold for leak detection. Lower values detect smaller leaks but may produce more false positives.",
     "numberOfPeriods": "Number of periods to analyze. For example, if period is 'week' and count is 2, it analyzes the last 2 weeks.",
-    "riskScoreTooltip": "Risk score from 0-100 indicating likelihood of leaks. Higher scores require immediate attention.",
+    "riskScoreTooltip": "Overall risk score from 0-100. Calculated based on identified risks: High severity risks add 30 points, medium severity risks add 15 points, and low severity risks add 5 points. Higher scores indicate greater risk.",
     "suspiciousDaysTooltip": "Number of days with leak indicators detected.",
     "suspiciousDaysPercentageTooltip": "Percentage of analyzed days that show suspicious leak patterns. Calculated as: (suspicious days / total days analyzed) × 100. Higher percentages indicate more widespread leak issues.",
     "consecutiveLeakDaysTooltip": "Maximum number of consecutive days with leak indicators. Higher values indicate ongoing leaks.",
@@ -313,7 +314,6 @@
     "rSquaredTooltip": "R-squared measures how well the forecast model fits the data. Higher values (closer to 1) indicate better predictions.",
     "meanAbsoluteErrorTooltip": "Average difference between predicted and actual values. Lower values indicate more accurate forecasts.",
     "meanAbsolutePercentageErrorTooltip": "Average percentage error of predictions. Shows forecast accuracy as a percentage.",
-    "date": "Date",
     "forecasted": "Forecasted",
     "lowerBound": "Lower Bound",
     "upperBound": "Upper Bound",
@@ -340,11 +340,9 @@
     "usersInComparison": "Users in Comparison",
     "differenceTooltip": "Absolute difference between your consumption and the benchmark average",
     "percentDifferenceTooltip": "Percentage difference from benchmark. Positive means above average, negative means below average.",
-    "status": "Status",
     "riskAssessmentTooltip": "Identifies potential risks and anomalies in water consumption patterns. Helps detect unusual usage, approaching limits, and consumption trends that may require attention.",
-    "riskScoreTooltip": "Overall risk score from 0-100. Higher scores indicate higher risk levels requiring attention.",
     "anomaliesDetected": "Anomalies Detected",
-    "limitUtilizationTooltip": "Percentage of consumption limit currently being used. Values above 90% indicate approaching limit.",
+    "limitUtilizationTooltip": "Percentage of consumption limit currently being used. Calculated as: (current consumption / consumption limit) × 100. Values above 90% indicate high risk of exceeding limit.",
     "identifiedRisks": "Identified Risks",
     "severity": "SEVERITY",
     "type": "Type",
@@ -355,7 +353,7 @@
     "dataPoints": "Data Points",
     "consumptionMetrics": "Consumption Metrics",
     "total": "Total",
-    "average": "Average",
+    "average": "average",
     "max": "Max",
     "min": "Min",
     "consistency": "Consistency",
@@ -388,7 +386,6 @@
     "pumpHealthMonitoringTooltip": "Comprehensive pump health assessment including efficiency, reliability, and performance metrics. Provides overall health score and trend analysis.",
     "overallHealthScore": "Overall Health Score",
     "healthScoreTooltip": "Health score from 0-100. Based on efficiency, reliability, and performance metrics.",
-    "trend": "Trend",
     "efficiencyStatus": "Efficiency Status",
     "perCycle": "per cycle",
     "reliabilityStatus": "Reliability Status",
@@ -407,7 +404,6 @@
     "action": "Action",
     "riskScore": "Risk Score",
     "limitUtilization": "Limit Utilization",
-    "average": "average",
     "coefficientOfVariation": "Coefficient of Variation",
     "performanceScore": "Performance Score",
     "useCustomDateRange": "Use Custom Date Range",
@@ -449,7 +445,6 @@
     "currentConsumptionTooltip": "Most recent consumption value in the selected period. This is the latest daily consumption recorded.",
     "consumptionLimit": "Consumption Limit",
     "consumptionLimitTooltip": "Maximum allowed consumption limit for the user. This is the daily limit set for water consumption.",
-    "limit": "Limit",
     "statistics": "Statistics",
     "statisticsOverviewTooltip": "Key statistical measures used for risk assessment, including average consumption, standard deviation, and limit utilization.",
     "noData": "No Data",
@@ -466,16 +461,14 @@
     "recommendation": "Recommendation",
     "identifiedRisksTooltip": "Risks identified based on consumption patterns, trends, and limit utilization. Each risk includes severity level, type, description, and recommendations.",
     "anomaliesTooltip": "Consumption values that deviate significantly from the average (more than 2 standard deviations). Spikes indicate unusually high consumption, drops indicate unusually low consumption.",
-    "riskScoreTooltip": "Overall risk score from 0-100. Calculated based on identified risks: High severity risks add 30 points, medium severity risks add 15 points, and low severity risks add 5 points. Higher scores indicate greater risk.",
-    "anomaliesDetectedTooltip": "Number of consumption anomalies detected (consumption deviating more than 2 standard deviations from average). Only the top 10 anomalies are shown.",
-    "limitUtilizationTooltip": "Percentage of consumption limit currently being used. Calculated as: (current consumption / consumption limit) × 100. Values above 90% indicate high risk of exceeding limit.",
+    "anomaliesDetectedTooltip": "Number of statistical anomalies detected. Anomalies are consumption values that deviate more than 2 standard deviations from the mean, indicating unusual consumption patterns.",
     "totalPeriodsTooltip": "Total number of time periods (days, weeks, months, or years) included in the analysis. Each period represents aggregated consumption data for that time frame.",
     "totalConsumptionTooltip": "Sum of all daily consumption values (in liters) across all periods in the selected date range. This represents the total water consumed during the entire period.",
     "avgPerPeriodTooltip": "Average consumption per time period. Calculated by dividing total consumption by the number of periods. Helps understand typical consumption per period.",
     "maxPeriodTooltip": "The period with the highest total consumption value. Shows the peak consumption period in the selected date range.",
     "projectionsTooltip": "Future consumption predictions based on historical data trends. Uses linear regression to forecast upcoming periods.",
     "nextPeriodForecastTooltip": "Predicted consumption value (in liters) for the next time period based on historical trends and growth patterns.",
-    "growthRateTooltip": "Percentage rate of consumption growth or decline. Positive values indicate increasing consumption, negative values indicate decreasing consumption.",
+    "growthRateTooltip": "Percentage change in consumption between the first half and second half of the analysis period. Positive values indicate increasing consumption, negative values indicate decreasing consumption.",
     "confidenceTooltip": "Confidence level of the forecast (high, medium, or low). Based on data quality and historical consistency. Higher confidence means more reliable predictions.",
     "totalRecordsTooltip": "Total number of consumption records or data points included in the analysis. Each record represents one time period's aggregated data.",
     "overallAvgConsumptionTooltip": "Average of all average consumption values across all periods. This is the mean of period averages, providing an overall consumption rate.",
@@ -487,7 +480,6 @@
     "consumptionDifferenceTooltip": "Absolute difference in consumption between two consecutive periods. Calculated as: current period consumption - previous period consumption. Positive values mean consumption increased.",
     "percentChangeTooltip": "Percentage change in consumption between two consecutive periods. Calculated as: ((current - previous) / previous) × 100. Positive values indicate increase, negative values indicate decrease.",
     "cyclesPerDayTooltip": "Average number of pump cycles (on/off cycles) per day. Calculated by dividing total status changes by the number of days. Higher values indicate more frequent pump operation.",
-    "anomaliesDetectedTooltip": "Number of statistical anomalies detected. Anomalies are consumption values that deviate more than 2 standard deviations from the mean, indicating unusual consumption patterns.",
     "dataPointsTooltip": "Total number of data points (consumption records) used in the performance analysis. More data points generally provide more reliable analysis results.",
     "avgConsumptionTooltip": "Average daily consumption value (in liters) calculated from all consumption records in the selected period. Represents typical daily water usage.",
     "maxFlowRateTooltip": "Maximum flow rate value (in L/min) recorded during the selected period. Indicates peak water flow.",
@@ -509,7 +501,13 @@
     "avgFlowTooltip": "Average flow rate (in L/min) during pump operation. Represents typical water flow speed when the pump is active.",
     "usersInComparisonTooltip": "Total number of users included in the benchmark comparison. This represents the sample size used to calculate the average consumption benchmark.",
     "stabilityTooltip": "Consumption stability level based on coefficient of variation. Very stable: <10%, Stable: 10-20%, Moderate: 20-30%, Variable: >30%. Lower values indicate more consistent consumption patterns.",
-    "growthRateTooltip": "Percentage change in consumption between the first half and second half of the analysis period. Positive values indicate increasing consumption, negative values indicate decreasing consumption."
+    "glide": {
+      "play": "Play auto-glide",
+      "pause": "Pause auto-glide",
+      "showAll": "Show all clients",
+      "showWindow": "Back to moving view",
+      "clients": "Clients"
+    }
   },
   "settings": {
     "pageTitle": "Settings",
@@ -555,6 +553,7 @@
     "year": "This year"
   },
   "buildings": {
+    "viewMode": "View mode",
     "deleteBuilding": "Delete building",
     "buildings": "All buildings",
     "createBuilding": "Create a new building",
@@ -664,10 +663,123 @@
     "tagline": "The future of smart water management",
     "welcome": "Welcome to Kemetrics",
     "loginSubtitle": "Sign in to manage your water network with ease",
-    "heroTitle": "Your water, in your hands",
-    "heroSubtitle": "Easy, fast and secure",
     "secure": "High security",
     "fast": "Lightning speed",
     "easy": "Easy to use"
+  },
+  "admins": {
+    "title": "Admin accounts",
+    "subtitle": "Superadmins can create and manage admin accounts.",
+    "rolesTitle": "Roles",
+    "listTitle": "Current admins",
+    "role": "Role",
+    "roles": {
+      "superadmin": {
+        "name": "Superadmin",
+        "description": "Full control: manages users, buildings, settings and device tokens, and creates other admins."
+      },
+      "admin": {
+        "name": "Admin (limited access)",
+        "description": "Limited access given by a superadmin: users, buildings, billing, consumption and the dashboard.",
+        "badge": "Admin"
+      }
+    },
+    "superadminOnly": "Only a superadmin can create another superadmin.",
+    "createAdmin": "Create admin",
+    "creating": "Creating...",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "noAdmins": "No admin accounts yet.",
+    "noAccess": "You do not have permission to manage admin accounts.",
+    "createdSuccess": "Admin created",
+    "createdFailed": "Failed to create admin",
+    "errors": {
+      "name": "Enter the admin's name.",
+      "email": "Enter the admin's email.",
+      "password": "Enter a password."
+    },
+    "permissions": {
+      "title": "Permissions",
+      "subtitle": "Choose what this admin is allowed to do.",
+      "selectAll": "Select all",
+      "clear": "Clear",
+      "selectedCount": "{{selected}} of {{total}} selected",
+      "sensitive": "Sensitive",
+      "groups": {
+        "users": "Users",
+        "buildings": "Buildings",
+        "consumption": "Water consumption",
+        "billing": "Billing",
+        "settings": "Settings",
+        "dashboard": "Dashboard",
+        "administration": "Administration",
+        "other": "Other"
+      },
+      "items": {
+        "usersRead": {
+          "name": "View users",
+          "description": "See the list of users and their details"
+        },
+        "usersWrite": {
+          "name": "Add and edit users",
+          "description": "Create new users and change their information"
+        },
+        "usersDelete": {
+          "name": "Delete users",
+          "description": "Permanently remove users"
+        },
+        "buildingsRead": {
+          "name": "View buildings",
+          "description": "See buildings and their units"
+        },
+        "buildingsWrite": {
+          "name": "Add and edit buildings",
+          "description": "Create new buildings and change their details"
+        },
+        "buildingsDelete": {
+          "name": "Delete buildings",
+          "description": "Permanently remove buildings"
+        },
+        "consumptionRead": {
+          "name": "View water consumption",
+          "description": "See usage, flow and statistics"
+        },
+        "consumptionWrite": {
+          "name": "Manage consumption",
+          "description": "Open or close a user's valve, set limits and reset usage"
+        },
+        "billingWrite": {
+          "name": "Manage bills and charges",
+          "description": "Add charges and taxes and view bills"
+        },
+        "settingsRead": {
+          "name": "View settings",
+          "description": "See system settings"
+        },
+        "settingsWrite": {
+          "name": "Change settings",
+          "description": "Edit system settings"
+        },
+        "dashboardRead": {
+          "name": "View dashboard",
+          "description": "See the main dashboard and its statistics"
+        },
+        "adminsManage": {
+          "name": "Manage admin accounts",
+          "description": "Create and control other admins"
+        },
+        "engineToken": {
+          "name": "Device access token",
+          "description": "Get the connection details that link a user's water meter to the system"
+        }
+      },
+      "unknown": {
+        "name": "Other permission",
+        "description": "Extra access defined by the system"
+      }
+    }
   }
 }

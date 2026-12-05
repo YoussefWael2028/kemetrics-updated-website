@@ -1,8 +1,7 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   AreaChart,
   Area,
-  Brush,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -13,12 +12,15 @@ import {
 import { useAllUsers } from "./useAllUsers";
 import { useTranslation } from "react-i18next";
 import { useChartColors } from "../../hooks/useChartColors";
-import { useChartWindow } from "../../hooks/useChartWindow";
+import { useChartGlide } from "../../hooks/useChartGlide";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { useElementWidth } from "../../hooks/useElementWidth";
+import ClientChips from "./ClientChips";
+import { FaPause, FaPlay } from "react-icons/fa";
 import {
   CHART_MARGIN,
   getCategoryAxisProps,
   getValueAxisProps,
-  shortenLabel,
 } from "../../utils/chartHelpers";
 import Spinner from "../../ui/spinner/Spinner";
 import Empty from "../../ui/Empty";
@@ -64,11 +66,30 @@ function UsersStatisticChart() {
     return isRTL ? rows.reverse() : rows;
   }, [users, isRTL]);
 
-  const { containerRef, range, apply, reset, isZoomed, handlers } =
-    useChartWindow(chartData.length);
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const [observeWidth, chartWidth] = useElementWidth();
+  const glide = useChartGlide({
+    length: chartData.length,
+    reducedMotion,
+  });
 
-  const visiblePoints = range.end - range.start + 1;
-  const labelInterval = Math.max(Math.ceil(visiblePoints / 10) - 1, 0);
+  const { chartRef } = glide;
+  const attachChart = useCallback(
+    (node) => {
+      chartRef.current = node;
+      observeWidth(node);
+    },
+    [chartRef, observeWidth],
+  );
+
+  const visibleData = glide.isWindowed
+    ? chartData.slice(glide.start, glide.end)
+    : chartData;
+  const maxLabels = Math.max(Math.floor((chartWidth || 320) / 44), 1);
+  const labelInterval = Math.max(
+    Math.ceil(visibleData.length / maxLabels) - 1,
+    0,
+  );
 
   if (isLoading) return <Spinner height="h-[calc(100vh-160px)]" />;
   if (error) return <Empty message={t("general.failedToGetData")} />;
@@ -84,126 +105,158 @@ function UsersStatisticChart() {
       title={t("descriptions.usersStatistic")}
       className="surface-card w-full min-w-0 overflow-hidden p-[12px]"
     >
-      <div className="mb-[10px] flex flex-wrap items-center justify-between gap-[10px]">
-        <p className="min-w-0 text-sm text-mutedText">{t("users.zoomHint")}</p>
-        <button
-          type="button"
-          onClick={reset}
-          disabled={!isZoomed}
-          className="rounded-lg border border-line px-3 py-1 text-sm font-semibold text-textColor transition-opacity hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {t("users.resetView")}
-        </button>
-      </div>
+      <div className="flex flex-col gap-[10px]" {...glide.interactionHandlers}>
+        <div className="flex flex-wrap items-center gap-[10px]">
+          <button
+            type="button"
+            onClick={glide.togglePlaying}
+            disabled={reducedMotion || !glide.isWindowed}
+            aria-label={
+              glide.playing ? t("users.glide.pause") : t("users.glide.play")
+            }
+            className="flex h-[44px] w-[44px] items-center justify-center rounded-full border border-line bg-primary text-textColor hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {glide.playing ? (
+              <FaPause aria-hidden="true" />
+            ) : (
+              <FaPlay aria-hidden="true" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={glide.toggleShowAll}
+            aria-pressed={glide.showAll}
+            className={`min-h-[44px] rounded-full border px-[16px] text-sm font-semibold ${
+              glide.showAll
+                ? "border-transparent bg-brand-gradient text-white"
+                : "border-line bg-primary text-textColor hover:bg-secondary"
+            }`}
+          >
+            {glide.showAll
+              ? t("users.glide.showWindow")
+              : t("users.glide.showAll")}
+          </button>
+        </div>
 
-      <div
-        ref={containerRef}
-        {...handlers}
-        dir="ltr"
-        className="h-[480px] w-full min-w-0 touch-pan-y select-none"
-      >
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={chartData} margin={CHART_MARGIN}>
-            <defs>
-              <linearGradient id="colorCharging" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="5%"
-                  stopColor={chartColors.series[0]}
-                  stopOpacity={0.8}
-                />
-                <stop
-                  offset="95%"
-                  stopColor={chartColors.series[0]}
-                  stopOpacity={0}
-                />
-              </linearGradient>
-              <linearGradient id="colorConsumption" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="5%"
-                  stopColor={chartColors.series[2]}
-                  stopOpacity={0.8}
-                />
-                <stop
-                  offset="95%"
-                  stopColor={chartColors.series[2]}
-                  stopOpacity={0}
-                />
-              </linearGradient>
-            </defs>
-            <XAxis
-              dataKey="userName"
-              tick={{ fontSize: 12, fill: chartColors.axis }}
-              axisLine={false}
-              {...getCategoryAxisProps(isRTL)}
-              orientation="bottom"
-              interval={labelInterval}
-            />
-            <YAxis
-              tick={chartColors.axisTick}
-              stroke={chartColors.axis}
-              {...getValueAxisProps(isRTL)}
-              orientation={isRTL ? "right" : "left"}
-            />
-            <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
-            <Tooltip
-              content={<StatisticTooltip colors={chartColors} />}
-              cursor={{
-                stroke: chartColors.axis,
-                strokeDasharray: "4 4",
-                strokeWidth: 1,
-              }}
-            />
-            <Legend
-              verticalAlign="top"
-              height={32}
-              onClick={toggleSeries}
-              formatter={(value, entry) => (
-                <span
-                  className="cursor-pointer"
-                  style={{
-                    color: chartColors.text,
-                    opacity: hidden[entry.dataKey] ? 0.45 : 1,
-                  }}
+        <div
+          ref={attachChart}
+          {...glide.dragHandlers}
+          tabIndex={0}
+          role="group"
+          aria-label={t("users.statistic")}
+          dir="ltr"
+          className="h-[440px] w-full min-w-0 touch-pan-y select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-brandText"
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={visibleData} margin={CHART_MARGIN}>
+              <defs>
+                <linearGradient id="colorCharging" x1="0" y1="0" x2="0" y2="1">
+                  <stop
+                    offset="5%"
+                    stopColor={chartColors.series[0]}
+                    stopOpacity={0.8}
+                  />
+                  <stop
+                    offset="95%"
+                    stopColor={chartColors.series[0]}
+                    stopOpacity={0}
+                  />
+                </linearGradient>
+                <linearGradient
+                  id="colorConsumption"
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
                 >
-                  {value}
-                </span>
-              )}
-            />
-            <Area
-              type="monotone"
-              dataKey="totalCharging"
-              name={t("users.chargingMoney")}
-              stroke={chartColors.series[0]}
-              fillOpacity={1}
-              fill="url(#colorCharging)"
-              hide={Boolean(hidden.totalCharging)}
-              animationDuration={500}
-            />
-            <Area
-              type="monotone"
-              dataKey="consumption"
-              name={t("users.consumption")}
-              stroke={chartColors.series[2]}
-              fillOpacity={1}
-              fill="url(#colorConsumption)"
-              hide={Boolean(hidden.consumption)}
-              animationDuration={500}
-            />
-            <Brush
-              dataKey="userName"
-              height={32}
-              travellerWidth={10}
-              startIndex={range.start}
-              endIndex={range.end}
-              onChange={({ startIndex, endIndex }) =>
-                apply(startIndex, endIndex)
-              }
-              stroke={chartColors.axis}
-              fill={chartColors.surface}
-              tickFormatter={(value) => shortenLabel(value, 8)}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
+                  <stop
+                    offset="5%"
+                    stopColor={chartColors.series[2]}
+                    stopOpacity={0.8}
+                  />
+                  <stop
+                    offset="95%"
+                    stopColor={chartColors.series[2]}
+                    stopOpacity={0}
+                  />
+                </linearGradient>
+              </defs>
+              <XAxis
+                dataKey="userName"
+                tick={{ fontSize: 12, fill: chartColors.axis }}
+                axisLine={false}
+                {...getCategoryAxisProps(isRTL)}
+                orientation="bottom"
+                interval={labelInterval}
+              />
+              <YAxis
+                tick={chartColors.axisTick}
+                stroke={chartColors.axis}
+                {...getValueAxisProps(isRTL)}
+                orientation={isRTL ? "right" : "left"}
+              />
+              <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
+              <Tooltip
+                content={<StatisticTooltip colors={chartColors} />}
+                cursor={{
+                  stroke: chartColors.axis,
+                  strokeDasharray: "4 4",
+                  strokeWidth: 1,
+                }}
+              />
+              <Legend
+                verticalAlign="top"
+                height={32}
+                onClick={toggleSeries}
+                formatter={(value, entry) => (
+                  <span
+                    className="cursor-pointer"
+                    style={{
+                      color: chartColors.text,
+                      opacity: hidden[entry.dataKey] ? 0.45 : 1,
+                    }}
+                  >
+                    {value}
+                  </span>
+                )}
+              />
+              <Area
+                type="monotone"
+                dataKey="totalCharging"
+                name={t("users.chargingMoney")}
+                stroke={chartColors.series[0]}
+                fillOpacity={1}
+                fill="url(#colorCharging)"
+                hide={Boolean(hidden.totalCharging)}
+                animationDuration={650}
+                animationEasing="ease-in-out"
+                isAnimationActive={!reducedMotion}
+              />
+              <Area
+                type="monotone"
+                dataKey="consumption"
+                name={t("users.consumption")}
+                stroke={chartColors.series[2]}
+                fillOpacity={1}
+                fill="url(#colorConsumption)"
+                hide={Boolean(hidden.consumption)}
+                animationDuration={650}
+                animationEasing="ease-in-out"
+                isAnimationActive={!reducedMotion}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
+        {glide.isWindowed && (
+          <ClientChips
+            names={chartData.map((row) => row.userName)}
+            start={glide.start}
+            end={glide.end}
+            onSelect={glide.goTo}
+            reducedMotion={reducedMotion}
+          />
+        )}
       </div>
     </div>
   );

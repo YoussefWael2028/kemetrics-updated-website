@@ -16,14 +16,12 @@ function Users() {
       <div className="surface-card p-[10px]">
         <Row>
           <Heading>{t("users.users")}</Heading>
-          <div className="self-end">
+          <div className="w-full sm:w-[220px]">
             <AddEditRoom>
-              <div className="w-[200px]">
-                <Button>
-                  <span className="flex items-center justify-around">
-                    {t("users.createUser")}
-                    <FaPlus />
-                  </span>
+              <div className="w-full">
+                <Button size="action">
+                  <FaPlus />
+                  {t("users.createUser")}
                 </Button>
               </div>
             </AddEditRoom>

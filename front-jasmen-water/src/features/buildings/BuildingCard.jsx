@@ -12,11 +12,11 @@ function BuildingCard({ building }) {
   const [t] = useTranslation();
 
   return (
-    <div className="group relative mx-auto w-full min-w-0 max-w-sm">
+    <div className="group relative mx-auto h-full w-full min-w-0 max-w-sm">
       {/* Building Shape Container */}
-      <div className="hover:shadow-3xl relative min-w-0 overflow-hidden rounded-xl border border-primary bg-primary shadow-2xl transition-all duration-500 hover:-translate-y-2">
+      <div className="hover:shadow-3xl relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-primary bg-primary shadow-2xl transition-all duration-500 hover:-translate-y-2">
         {/* Building Facade */}
-        <div className="px-4 pb-4 pt-4">
+        <div className="flex-1 px-4 pb-4 pt-4">
           {/* Building Logo/Image */}
           <div className="mb-3 flex justify-center">
             {building?.buildingLogo ? (
@@ -133,10 +133,10 @@ function BuildingCard({ building }) {
         </div>
 
         {/* Building Foundation - Action Buttons */}
-        <div className="rounded-b-xl border-t border-primary bg-primary px-3 py-2">
+        <div className="mt-auto rounded-b-xl border-t border-primary bg-primary px-3 py-2">
           <div className="flex justify-center gap-2">
             <AddEditBuilding buildingToEdit={building}>
-              <button className="transform rounded-lg bg-blue-500 p-2 text-white shadow-lg transition-all duration-200 hover:scale-110 hover:bg-blue-600 hover:shadow-xl">
+              <button className="flex h-[44px] w-[44px] transform items-center justify-center rounded-lg bg-blue-500 text-white shadow-lg transition-all duration-200 hover:scale-110 hover:bg-blue-600 hover:shadow-xl sm:h-[36px] sm:w-[36px]">
                 <CiEdit className="text-sm" />
                 <span className="sr-only">{t("buildings.editBuilding")}</span>
               </button>
@@ -146,7 +146,7 @@ function BuildingCard({ building }) {
 
             <Link
               to={`/building/${building?._id}`}
-              className="transform rounded-lg bg-green-500 p-2 text-white shadow-lg transition-all duration-200 hover:scale-110 hover:bg-green-600 hover:shadow-xl"
+              className="flex h-[44px] w-[44px] transform items-center justify-center rounded-lg bg-green-500 text-white shadow-lg transition-all duration-200 hover:scale-110 hover:bg-green-600 hover:shadow-xl sm:h-[36px] sm:w-[36px]"
             >
               <BiShow className="text-sm" />
               <span className="sr-only">{t("general.view")}</span>

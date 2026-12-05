@@ -8,6 +8,11 @@ const VARIATION_STYLE = {
     "border-line bg-primary text-brandText hover:border-colorBrand hover:bg-colorBrand hover:text-white",
 };
 
+const SIZE_STYLE = {
+  action:
+    "inline-flex h-[44px] items-center justify-center gap-[8px] px-[16px] text-sm font-bold [&_svg]:h-[16px] [&_svg]:w-[16px] [&_svg]:shrink-0",
+};
+
 const DISABLED_STYLE =
   "cursor-not-allowed border-slate-400 bg-slate-400 text-white shadow-none";
 
@@ -17,9 +22,11 @@ export default function Button({
   onClick,
   variation = "colorBrand",
   Font = "text-base h-[45px]",
+  size,
   disabled,
   className = "",
 }) {
+  const sizeStyle = SIZE_STYLE[size] ?? Font;
   const variationStyle =
     VARIATION_STYLE[variation] ?? VARIATION_STYLE.colorBrand;
 
@@ -28,7 +35,7 @@ export default function Button({
       onClick={onClick}
       type={type}
       disabled={disabled}
-      className={`${BASE_STYLE} ${Font} ${disabled ? DISABLED_STYLE : variationStyle} ${className}`}
+      className={`${BASE_STYLE} ${sizeStyle} ${disabled ? DISABLED_STYLE : variationStyle} ${className}`}
     >
       {children}
     </button>

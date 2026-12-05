@@ -1,18 +1,20 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { 
-  getBuildingDetails, 
-  assignUserToBuilding, 
+import { useEffect, useMemo } from "react";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  useInfiniteQuery,
+} from "@tanstack/react-query";
+import {
+  getBuildingDetails,
+  assignUserToBuilding,
   unassignUserFromBuilding,
   addUserToBuilding,
-  getUnassignedUsers 
+  getUnassignedUsers,
 } from "../../services/apiBuildings";
 
 export function useBuildingDetails(id) {
-  const {
-    data,
-    isLoading,
-    error,
-  } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["buildingDetails", id],
     queryFn: () => getBuildingDetails(id),
     enabled: !!id,
@@ -100,22 +102,48 @@ export function useAddUserToBuilding() {
   };
 }
 
-export function useUnassignedUsers(page = 1, limit = 10) {
-  const {
-    data,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ["unassignedUsers", page, limit],
-    queryFn: () => getUnassignedUsers(page, limit),
+export function useUnassignedUsers({ limit = 10, loadAll = false } = {}) {
+  const query = useInfiniteQuery({
+    queryKey: ["unassignedUsers", "infinite", limit],
+    queryFn: ({ pageParam }) => getUnassignedUsers(pageParam, limit),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) =>
+      lastPage?.currentPage < lastPage?.totalPages
+        ? lastPage.currentPage + 1
+        : undefined,
   });
 
+  const {
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    isFetchNextPageError,
+  } = query;
+
+  useEffect(() => {
+    if (loadAll && hasNextPage && !isFetchingNextPage && !isFetchNextPageError)
+      fetchNextPage();
+  }, [
+    loadAll,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  ]);
+
+  const users = useMemo(
+    () => query.data?.pages.flatMap((page) => page?.users ?? []) ?? [],
+    [query.data],
+  );
+
   return {
-    users: data?.users || [],
-    totalPages: data?.totalPages || 0,
-    totalUnassignedUsers: data?.totalUnassignedUsers || 0,
-    currentPage: data?.currentPage || 1,
-    isLoading,
-    error,
+    users,
+    totalUnassignedUsers: query.data?.pages?.[0]?.totalUnassignedUsers ?? 0,
+    isLoading: query.isPending,
+    error: query.data ? null : query.error,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
   };
 }

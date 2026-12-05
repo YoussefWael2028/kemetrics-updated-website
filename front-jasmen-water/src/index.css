@@ -170,8 +170,8 @@ body {
     @apply rounded-2xl border border-line bg-glass shadow-card backdrop-blur-md;
   }
 
-  .action-style {
-    @apply flex h-[30px] w-[30px] items-center justify-center rounded-md bg-primary p-[5px] text-xl transition-all hover:border hover:bg-secondary;
+   .action-style {
+    @apply flex h-[44px] w-[44px] items-center justify-center rounded-md bg-primary p-[5px] text-xl transition-all hover:border hover:bg-secondary sm:h-[30px] sm:w-[30px];
   }
 }
 
