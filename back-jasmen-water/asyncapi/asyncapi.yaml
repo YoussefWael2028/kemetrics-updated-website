@@ -1,0 +1,310 @@
+asyncapi: 3.0.0
+info:
+  title: Jasmen Water Realtime API
+  version: 1.0.0
+  description: |
+    Realtime contract for Jasmen Water.
+
+    Two transports are involved:
+
+    * **Socket.IO** (`socketio` server) — what web and mobile clients use. Clients join a
+      customer "room" with `viewUserProfile`, receive `userConsumptionUpdate` pushes, and send
+      meter commands (`SendInitialLimit`, `SendStatusClose`, `SendInitialReset`).
+    * **MQTT** (`mqtt` server) — what physical meters use. Meters publish readings to
+      `WaterApp/Data/{userId}`; the backend republishes client commands to the same topic.
+
+    Clients **never** talk to MQTT directly. The backend bridges both directions.
+
+    Operations are described from the **backend's** point of view: `send` means the backend
+    emits, `receive` means the backend listens. Each message also carries an `x-direction`
+    hint (`client-to-server`, `server-to-client`, …) for client developers.
+
+    This file is the **single source of truth**. The developer portal copies it at build time.
+  contact:
+    name: Jasmen Water backend team
+defaultContentType: application/json
+
+servers:
+  socketio:
+    host: jasmen-full-production.up.railway.app
+    protocol: wss
+    description: |
+      Socket.IO v4 endpoint on the API origin (path `/socket.io/`).
+      Connect with `transports: ["websocket"]`, `withCredentials: true` and `auth: { token }`
+      where `token` is the JWT from `POST /auth/v1/Login`.
+  socketio-local:
+    host: localhost:3000
+    protocol: ws
+    description: Local Socket.IO endpoint.
+  mqtt:
+    host: your-broker.example.com:8883
+    protocol: mqtts
+    description: |
+      Customer-operated MQTT broker (HiveMQ Cloud, EMQX Cloud or Mosquitto). The backend
+      subscribes to `WaterApp/Data/+`. Meters authenticate with broker credentials and are
+      provisioned via `GET /admin/v1/GetEngineToken/{userId}`.
+
+channels:
+  socketRoot:
+    address: /
+    title: Socket.IO default namespace
+    description: |
+      All client events travel on the default namespace. After connecting, emit
+      `viewUserProfile` once per customer you want live data for (re-emit after every reconnect).
+    servers:
+      - $ref: "#/servers/socketio"
+      - $ref: "#/servers/socketio-local"
+    messages:
+      hello:
+        $ref: "#/components/messages/Hello"
+      viewUserProfile:
+        $ref: "#/components/messages/ViewUserProfile"
+      userConsumptionUpdate:
+        $ref: "#/components/messages/UserConsumptionUpdate"
+      SendInitialLimit:
+        $ref: "#/components/messages/SendInitialLimit"
+      SendStatusClose:
+        $ref: "#/components/messages/SendStatusClose"
+      SendInitialReset:
+        $ref: "#/components/messages/SendInitialReset"
+
+  meterTopic:
+    address: WaterApp/Data/{userId}
+    title: Meter topic (MQTT)
+    description: |
+      One topic per customer. Meters publish readings here; the backend publishes commands here.
+      Every reading updates the customer record, stores a real-time reading (rolled up nightly
+      into a daily `Consumption` record) and is pushed to Socket.IO room `{userId}`.
+    parameters:
+      userId:
+        $ref: "#/components/parameters/userId"
+    servers:
+      - $ref: "#/servers/mqtt"
+    messages:
+      meterReading:
+        $ref: "#/components/messages/MeterReading"
+      meterCommand:
+        $ref: "#/components/messages/MeterCommand"
+
+operations:
+  # Operations are written from the BACKEND's point of view (AsyncAPI 3 convention):
+  # "send" = the backend emits/publishes, "receive" = the backend listens.
+  sendHello:
+    action: send
+    title: Greet a newly connected client
+    channel:
+      $ref: "#/channels/socketRoot"
+    messages:
+      - $ref: "#/channels/socketRoot/messages/hello"
+
+  onViewUserProfile:
+    action: receive
+    title: Client subscribes to a customer's live data
+    channel:
+      $ref: "#/channels/socketRoot"
+    messages:
+      - $ref: "#/channels/socketRoot/messages/viewUserProfile"
+
+  pushConsumptionUpdate:
+    action: send
+    title: Push live meter state to room {userId}
+    channel:
+      $ref: "#/channels/socketRoot"
+    messages:
+      - $ref: "#/channels/socketRoot/messages/userConsumptionUpdate"
+
+  onSendInitialLimit:
+    action: receive
+    title: Client pushes a new limit (after charging)
+    channel:
+      $ref: "#/channels/socketRoot"
+    messages:
+      - $ref: "#/channels/socketRoot/messages/SendInitialLimit"
+
+  onSendStatusClose:
+    action: receive
+    title: Client opens or closes the valve
+    channel:
+      $ref: "#/channels/socketRoot"
+    messages:
+      - $ref: "#/channels/socketRoot/messages/SendStatusClose"
+
+  onSendInitialReset:
+    action: receive
+    title: Client resets the meter counter
+    channel:
+      $ref: "#/channels/socketRoot"
+    messages:
+      - $ref: "#/channels/socketRoot/messages/SendInitialReset"
+
+  onMeterReading:
+    action: receive
+    title: Meter publishes a reading
+    channel:
+      $ref: "#/channels/meterTopic"
+    messages:
+      - $ref: "#/channels/meterTopic/messages/meterReading"
+
+  publishMeterCommand:
+    action: send
+    title: Forward a client command to the meter
+    channel:
+      $ref: "#/channels/meterTopic"
+    messages:
+      - $ref: "#/channels/meterTopic/messages/meterCommand"
+
+components:
+  parameters:
+    userId:
+      description: The customer's `User` id (24-char hex ObjectId).
+
+  messages:
+    Hello:
+      name: hello
+      title: hello
+      summary: Server → client greeting sent right after connect.
+      x-direction: server-to-client
+      payload:
+        type: string
+        examples: ["Socket connected successfully"]
+
+    ViewUserProfile:
+      name: viewUserProfile
+      title: viewUserProfile
+      summary: Client → server. Join the room for one customer.
+      description: |
+        The payload is the bare `userId` string (not an object). The server immediately replies with
+        the last cached `userConsumptionUpdate`, or `{ "error": "User not found" }` when no reading has
+        arrived since the server started — treat that as "no live data yet", not as a failure.
+      x-direction: client-to-server
+      payload:
+        $ref: "#/components/schemas/ObjectId"
+
+    UserConsumptionUpdate:
+      name: userConsumptionUpdate
+      title: userConsumptionUpdate
+      summary: Server → client. Latest meter state for a watched customer.
+      x-direction: server-to-client
+      payload:
+        oneOf:
+          - $ref: "#/components/schemas/ConsumptionUpdate"
+          - $ref: "#/components/schemas/NoLiveData"
+      examples:
+        - name: reading
+          payload:
+            userId: 665f1c2ab4e5f2a1c0d9e8b7
+            state: true
+            consumption: 18.4
+            consumptionLimit: 30
+            flowRate: 2.1
+            reset: false
+        - name: noLiveData
+          payload:
+            error: User not found
+
+    SendInitialLimit:
+      name: SendInitialLimit
+      title: SendInitialLimit
+      summary: Client → server. Forward a new limit (and open state) to the meter.
+      description: Emit **after** `POST /user/v1/AddChargeToUser/{id}` succeeds.
+      x-direction: client-to-server
+      payload:
+        type: object
+        required: [userId, limit]
+        properties:
+          userId: { $ref: "#/components/schemas/ObjectId" }
+          state: { type: boolean, const: true }
+          limit: { type: number, minimum: 0 }
+      examples:
+        - name: afterCharge
+          payload: { userId: 665f1c2ab4e5f2a1c0d9e8b7, state: true, limit: 30 }
+
+    SendStatusClose:
+      name: SendStatusClose
+      title: SendStatusClose
+      summary: "Client → server. Open (`state: true`) or close (`state: false`) the valve."
+      description: Despite the name it carries both directions. Emit after `PATCH /user/v1/UpdateUser/{id}` with `{ status }` succeeds.
+      x-direction: client-to-server
+      payload:
+        type: object
+        required: [userId, state]
+        properties:
+          userId: { $ref: "#/components/schemas/ObjectId" }
+          state: { type: boolean }
+      examples:
+        - name: close
+          payload: { userId: 665f1c2ab4e5f2a1c0d9e8b7, state: false }
+        - name: open
+          payload: { userId: 665f1c2ab4e5f2a1c0d9e8b7, state: true }
+
+    SendInitialReset:
+      name: SendInitialReset
+      title: SendInitialReset
+      summary: Client → server. Reset the meter's cumulative counter.
+      description: "Emit after `PATCH /user/v1/UpdateUser/{id}` with `{ limit: 0, consumption: 0 }` succeeds."
+      x-direction: client-to-server
+      payload:
+        type: object
+        required: [userId, reset]
+        properties:
+          userId: { $ref: "#/components/schemas/ObjectId" }
+          reset: { type: boolean, const: true }
+      examples:
+        - name: reset
+          payload: { userId: 665f1c2ab4e5f2a1c0d9e8b7, reset: true }
+
+    MeterReading:
+      name: meterReading
+      title: Meter reading
+      summary: Meter → broker → backend. Periodic telemetry.
+      x-direction: device-to-server
+      payload:
+        $ref: "#/components/schemas/MeterReadingPayload"
+      examples:
+        - name: reading
+          payload: { state: true, consumption: 18.4, limit: 30, flowRate: 2.1, reset: false }
+
+    MeterCommand:
+      name: meterCommand
+      title: Meter command
+      summary: Backend → broker → meter. The client's Socket.IO payload, forwarded verbatim as JSON.
+      x-direction: server-to-device
+      payload:
+        type: object
+        required: [userId]
+        properties:
+          userId: { $ref: "#/components/schemas/ObjectId" }
+          state: { type: boolean }
+          limit: { type: number }
+          reset: { type: boolean }
+
+  schemas:
+    ObjectId:
+      type: string
+      pattern: "^[a-f0-9]{24}$"
+      examples: ["665f1c2ab4e5f2a1c0d9e8b7"]
+
+    ConsumptionUpdate:
+      type: object
+      properties:
+        userId: { $ref: "#/components/schemas/ObjectId" }
+        state: { type: boolean, description: Valve open (`true`) or closed. }
+        consumption: { type: number, description: Cumulative liters since last reset. }
+        consumptionLimit: { type: number, description: Limit the meter enforces. }
+        flowRate: { type: number, description: Instantaneous flow rate. }
+        reset: { type: boolean }
+
+    NoLiveData:
+      type: object
+      properties:
+        error: { type: string, const: User not found }
+
+    MeterReadingPayload:
+      type: object
+      required: [state, consumption, limit, flowRate]
+      properties:
+        state: { type: boolean }
+        consumption: { type: number, description: "Alert emails are sent at 80 and 100 liters." }
+        limit: { type: number }
+        flowRate: { type: number }
+        reset: { type: boolean }

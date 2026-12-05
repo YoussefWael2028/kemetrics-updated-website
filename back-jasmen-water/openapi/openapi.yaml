@@ -1,0 +1,1975 @@
+openapi: 3.1.0
+info:
+  title: Jasmen Water API
+  version: 1.0.0
+  summary: REST API for the Jasmen Water smart-meter management platform.
+  description: |
+    The Jasmen Water backend manages **water customers (units)**, the **buildings** they live in,
+    **prepaid charging and taxes**, **admin roles and permissions**, and the **daily consumption
+    analytics** produced from live smart-meter readings.
+
+    Live meter data does **not** travel over REST — it flows MQTT → backend → Socket.IO.
+    See the **Realtime** reference for those events.
+
+    ### Authentication
+    Send the JWT returned by `POST /auth/v1/Login` in the **`access_token`** request header
+    (not `Authorization: Bearer`).
+
+    ### Conventions
+    - Route names are PascalCase verbs (`/user/v1/GetAllUser`) — they are part of the contract; do not normalise them.
+    - IDs are MongoDB ObjectIds (24-char hex strings).
+    - Error bodies are **not uniform** — see the *Errors* guide in the developer portal.
+
+    This file is the **single source of truth**. The developer portal copies it at build time.
+  contact:
+    name: Jasmen Water backend team
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: https://jasmen-full-production.up.railway.app
+    description: Production (Railway)
+  - url: http://localhost:3000
+    description: Local development
+tags:
+  - name: System
+    description: Health and liveness.
+  - name: Auth
+    description: Login, session verification and logout.
+  - name: Users
+    description: Water customers (one per metered unit), charging and taxes.
+  - name: Buildings
+    description: Buildings, logos and unit assignment.
+  - name: Consumption
+    description: Daily consumption records (admin CRUD).
+  - name: Analytics
+    description: Consumption analysis, forecasting, benchmarking and risk.
+  - name: Pump & Leak
+    description: Pump efficiency, cycles, health and leak detection.
+  - name: Settings
+    description: Global tariff and contact settings.
+  - name: Admins
+    description: Role-based admin management and device provisioning.
+
+security:
+  - accessToken: []
+
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Health check
+      operationId: getHealth
+      security: []
+      responses:
+        "200":
+          description: Service is up.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  env: { type: string, example: production }
+                  uptime: { type: number, description: Process uptime in seconds, example: 3600.42 }
+
+  # ───────────────────────────── Auth ─────────────────────────────
+  /auth/v1/Login:
+    post:
+      tags: [Auth]
+      summary: Log in
+      description: |
+        Looks the email up in the `Auth` collection first, then falls back to the `User` collection.
+        The token is returned both in the body (`user.token`) **and** in the `access_token` response header.
+        A previously issued token is reused when role and permissions are unchanged.
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: client1@example.com }
+                password: { type: string, format: password, example: "••••••••" }
+      responses:
+        "200":
+          description: Authenticated.
+          headers:
+            access_token:
+              description: The JWT to send on subsequent requests.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoginResponse" }
+        "401":
+          description: Wrong password.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MsgError" }
+              example: { msg: password not valid }
+        "404":
+          description: Unknown email.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MsgError" }
+              example: { msg: email not valid }
+        "400":
+          description: Unexpected error.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MsgError" }
+              example: { msg: error in login }
+
+  /auth/v1/SignUp:
+    post:
+      tags: [Auth]
+      summary: Register an auth account
+      description: Creates an `Auth` record. Setting `isAdmin` creates a limited admin.
+      operationId: signUp
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, userName]
+              properties:
+                userName: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                isAdmin: { type: boolean, default: false }
+                permissions:
+                  type: array
+                  items: { $ref: "#/components/schemas/Permission" }
+      responses:
+        "201":
+          description: Account created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthAccount" }
+        "400":
+          description: Invalid email or validation error.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Email already exists (returned as a plain JSON string).
+          content:
+            application/json:
+              schema: { type: string, example: email already exist }
+
+  /auth/v1/verfiyUser:
+    post:
+      tags: [Auth]
+      summary: Verify a stored session token
+      description: |
+        Exchanges a token for the current account. Clients call this on app start to restore a session.
+        On **404** the client must clear the stored token and route to login — do not retry in a loop.
+      operationId: verifyUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        "200":
+          description: Token belongs to an account.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  role: { type: string, enum: [authenticated] }
+                  other:
+                    allOf:
+                      - $ref: "#/components/schemas/AuthAccount"
+                      - type: object
+                        properties:
+                          adminRole: { $ref: "#/components/schemas/Role" }
+        "400":
+          description: Missing token.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageError" }
+        "404":
+          description: Token is stale or unknown.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  role: { type: string, enum: [not authenticated] }
+
+  /auth/v1/LogOut/{id}:
+    post:
+      tags: [Auth]
+      summary: Log out
+      description: Clears the persisted token for the auth account, forcing a fresh login next time.
+      operationId: logOut
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Token cleared.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "404":
+          description: Account not found.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageError" }
+
+  # ───────────────────────────── Users ─────────────────────────────
+  /user/v1/AddUser:
+    post:
+      tags: [Users]
+      summary: Create a water customer
+      description: Creates the `User` record **and** a matching client `Auth` record with the same password.
+      operationId: addUser
+      x-required-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserCreate" }
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/InvalidToken" }
+        "403": { $ref: "#/components/responses/NotAdmin" }
+
+  /user/v1/GetAllUser:
+    get:
+      tags: [Users]
+      summary: List customers (paged, 7 per page)
+      operationId: getAllUsers
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          description: A page of customers.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: "#/components/schemas/User"
+                        - type: object
+                          properties:
+                            authId:
+                              oneOf: [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }]
+                              description: ID of the matching Auth record (use for logout / verify flows).
+                  currentPage: { type: integer, example: 1 }
+                  totalPages: { type: integer, example: 4 }
+                  totalUsers: { type: integer, example: 25 }
+        "401": { $ref: "#/components/responses/InvalidToken" }
+        "403": { $ref: "#/components/responses/NotAdmin" }
+
+  /user/v1/GetOneUser/{id}:
+    get:
+      tags: [Users]
+      summary: Get a customer summary
+      description: Projection with `lastCharging` (first charge entry) and `totalChargingMoney`.
+      operationId: getOneUser
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Customer summary.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserSummary" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /user/v1/GetOneUser2/{id}:
+    get:
+      tags: [Users]
+      summary: Get a customer profile (by User or Auth id)
+      description: |
+        Accepts **either** an `Auth` id (what the client holds after login) or a `User` id,
+        resolves the email, and returns the full customer document plus `totalMoney`.
+        This is the endpoint the client dashboard uses for "my profile".
+      operationId: getOneUser2
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Customer profile.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/User"
+                  - type: object
+                    properties:
+                      totalMoney: { type: number, example: 450 }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /user/v1/UpdateUser/{id}:
+    patch:
+      tags: [Users]
+      summary: Update a customer
+      description: |
+        Partial update. Every field in the body is applied to the `User` record and mirrored to the
+        `Auth` record (password is re-hashed for Auth). Used by the dashboard to open/close the valve
+        (`status`) and to reset (`limit: 0, consumption: 0`) before emitting the matching Socket.IO command.
+      operationId: updateUser
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserUpdate" }
+            examples:
+              closeValve: { summary: Close valve, value: { status: false } }
+              reset: { summary: Reset meter, value: { limit: 0, consumption: 0 } }
+      responses:
+        "200":
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, example: User updated successfully in both tables }
+                  user: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /user/v1/DeleteOneUser/{id}:
+    delete:
+      tags: [Users]
+      summary: Delete a customer
+      description: Deletes the `User` and the matching `Auth` record.
+      operationId: deleteOneUser
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Deleted.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "403": { $ref: "#/components/responses/NotAdmin" }
+
+  /user/v1/DeleteAllUsers:
+    delete:
+      tags: [Users]
+      summary: Delete all customers
+      deprecated: true
+      description: Not supported for client use. Kept in the contract for completeness only.
+      operationId: deleteAllUsers
+      x-required-role: admin
+      responses:
+        "200":
+          description: Deleted.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /user/v1/LastFiveUsersAdded:
+    get:
+      tags: [Users]
+      summary: Dashboard — newest customers and revenue
+      operationId: getLastFiveUsers
+      x-required-role: admin
+      responses:
+        "200":
+          description: Latest five customers plus totals.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users: { type: array, items: { $ref: "#/components/schemas/User" } }
+                  totalMoney: { type: number, description: Sum of all charges across all customers. }
+                  userCount: { type: integer }
+        "500": { $ref: "#/components/responses/ServerErrorMessage" }
+
+  /user/v1/HighFiveUsersCharging:
+    get:
+      tags: [Users]
+      summary: Dashboard — top five customers by total charging
+      operationId: getHighFiveUsers
+      x-required-role: admin
+      responses:
+        "200":
+          description: Top customers.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: "#/components/schemas/User"
+                        - type: object
+                          properties:
+                            totalMoney: { type: number }
+        "500": { $ref: "#/components/responses/ServerErrorMessage" }
+
+  /user/v1/AddChargeToUser/{id}:
+    post:
+      tags: [Users]
+      summary: Charge a customer (top up)
+      description: |
+        Appends a charge, sets `status: true` (valve open) and sets the new `limit`.
+        Sends a confirmation email. After success, clients **must** emit `SendInitialLimit`
+        over Socket.IO so the physical meter receives the new limit.
+      operationId: addChargeToUser
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [money, limit]
+              properties:
+                money: { type: number, exclusiveMinimum: 0, description: Amount paid (meters × meterPrice), example: 150 }
+                limit: { type: number, minimum: 0, description: New cumulative consumption limit, example: 30 }
+      responses:
+        "200":
+          description: Updated customer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400":
+          description: Invalid money or limit.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageError" }
+              example: { message: Invalid money value }
+        "404": { $ref: "#/components/responses/NotFoundMessage" }
+
+  /user/v1/ClearUserCharges/{id}/charge/{chargeId}:
+    delete:
+      tags: [Users]
+      summary: Remove one charge entry
+      operationId: clearUserCharge
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+        - name: chargeId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ObjectId" }
+      responses:
+        "200":
+          description: Charge removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  user: { $ref: "#/components/schemas/User" }
+                  success: { type: boolean, example: true }
+        "404": { $ref: "#/components/responses/NotFoundMessage" }
+
+  /user/v1/ResetAllMoneyGained:
+    delete:
+      tags: [Users]
+      summary: Clear every customer's charging history
+      operationId: resetAllMoneyGained
+      x-required-role: admin
+      responses:
+        "200":
+          description: Reset.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  modifiedCount: { type: integer }
+                  success: { type: boolean }
+        "404":
+          description: Nothing to clear.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  success: { type: boolean, example: false }
+
+  /user/v1/AddTaxToUser/{id}:
+    post:
+      tags: [Users]
+      summary: Add a tax / fee to a customer
+      operationId: addTaxToUser
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value, reason]
+              properties:
+                value: { type: number, exclusiveMinimum: 0, example: 25 }
+                reason: { type: string, minLength: 1, example: Maintenance fee }
+      responses:
+        "200":
+          description: Updated customer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400":
+          description: Invalid value or reason.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageError" }
+        "404": { $ref: "#/components/responses/NotFoundMessage" }
+
+  /user/v1/UpdateTaxToUser/{UserId}/{TaxId}:
+    patch:
+      tags: [Users]
+      summary: Update a tax entry
+      operationId: updateTaxForUser
+      x-required-role: admin
+      parameters:
+        - { name: UserId, in: path, required: true, schema: { $ref: "#/components/schemas/ObjectId" } }
+        - { name: TaxId, in: path, required: true, schema: { $ref: "#/components/schemas/ObjectId" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                value: { type: number, exclusiveMinimum: 0 }
+                reason: { type: string }
+                limit: { type: number, description: Optionally update the customer limit at the same time. }
+      responses:
+        "200":
+          description: Updated customer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400":
+          description: Invalid value or reason.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageError" }
+        "404":
+          description: User or tax not found.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageError" }
+
+  /user/v1/DeleteTaxafromUser/{UserId}/{TaxId}:
+    delete:
+      tags: [Users]
+      summary: Delete a tax entry
+      operationId: deleteTaxFromUser
+      x-required-role: admin
+      parameters:
+        - { name: UserId, in: path, required: true, schema: { $ref: "#/components/schemas/ObjectId" } }
+        - { name: TaxId, in: path, required: true, schema: { $ref: "#/components/schemas/ObjectId" } }
+      responses:
+        "200":
+          description: Updated customer (full document).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "404": { $ref: "#/components/responses/NotFoundMessage" }
+
+  # ───────────────────────────── Buildings ─────────────────────────────
+  /building/v1/AddBuilding:
+    post:
+      tags: [Buildings]
+      summary: Create a building
+      description: "`multipart/form-data`. Optional logo in field **`buildingLogo`** (image, max 5 MB)."
+      operationId: addBuilding
+      x-required-role: admin
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/BuildingForm" }
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Building" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/NotAdmin" }
+
+  /building/v1/GetAllBuildings:
+    get:
+      tags: [Buildings]
+      summary: List buildings with unit counts
+      operationId: getAllBuildings
+      x-required-role: admin
+      responses:
+        "200":
+          description: All buildings.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  buildings:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: "#/components/schemas/Building"
+                        - type: object
+                          properties:
+                            userCount: { type: integer }
+                  totalBuildings: { type: integer }
+        "403": { $ref: "#/components/responses/NotAdmin" }
+
+  /building/v1/GetOneBuilding/{id}:
+    get:
+      tags: [Buildings]
+      summary: Get a building with all its customers
+      operationId: getOneBuilding
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Building and customers.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Building"
+                  - type: object
+                    properties:
+                      users: { type: array, items: { $ref: "#/components/schemas/User" } }
+                      userCount: { type: integer }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /building/v1/UpdateBuilding/{id}:
+    patch:
+      tags: [Buildings]
+      summary: Update a building
+      description: "`multipart/form-data`. A new `buildingLogo` replaces (and deletes) the old file."
+      operationId: updateBuilding
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/BuildingForm" }
+      responses:
+        "200":
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  building: { $ref: "#/components/schemas/Building" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /building/v1/DeleteBuilding/{id}:
+    delete:
+      tags: [Buildings]
+      summary: Delete an empty building
+      description: Fails with 400 while any customer is still assigned.
+      operationId: deleteBuilding
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Deleted.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /building/v1/GetBuildingUsers/{id}:
+    get:
+      tags: [Buildings]
+      summary: List a building's customers (paged)
+      operationId: getBuildingUsers
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit10"
+      responses:
+        "200":
+          description: A page of customers.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  building: { $ref: "#/components/schemas/Building" }
+                  users: { type: array, items: { $ref: "#/components/schemas/User" } }
+                  currentPage: { type: integer }
+                  totalPages: { type: integer }
+                  totalUsers: { type: integer }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /building/v1/AssignUserToBuilding:
+    post:
+      tags: [Buildings]
+      summary: Move a customer into a building
+      operationId: assignUserToBuilding
+      x-required-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, buildingId]
+              properties:
+                userId: { $ref: "#/components/schemas/ObjectId" }
+                buildingId: { $ref: "#/components/schemas/ObjectId" }
+      responses:
+        "200":
+          description: Assigned.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  user: { $ref: "#/components/schemas/User" }
+                  building: { $ref: "#/components/schemas/BuildingRef" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /building/v1/UnassignUserFromBuilding:
+    post:
+      tags: [Buildings]
+      summary: Remove a customer from their building
+      operationId: unassignUserFromBuilding
+      x-required-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId: { $ref: "#/components/schemas/ObjectId" }
+      responses:
+        "200":
+          description: Unassigned.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  user: { $ref: "#/components/schemas/User" }
+                  previousBuilding:
+                    oneOf: [{ $ref: "#/components/schemas/BuildingRef" }, { type: "null" }]
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /building/v1/AddUserToBuilding/{buildingId}:
+    post:
+      tags: [Buildings]
+      summary: Create a customer directly inside a building
+      operationId: addUserToBuilding
+      x-required-role: admin
+      parameters:
+        - name: buildingId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ObjectId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserCreate" }
+      responses:
+        "201":
+          description: Created and assigned.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  user: { $ref: "#/components/schemas/User" }
+                  building: { $ref: "#/components/schemas/BuildingRef" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /building/v1/GetUnassignedUsers:
+    get:
+      tags: [Buildings]
+      summary: List customers without a building (paged)
+      operationId: getUnassignedUsers
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit10"
+      responses:
+        "200":
+          description: A page of unassigned customers.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users: { type: array, items: { $ref: "#/components/schemas/User" } }
+                  currentPage: { type: integer }
+                  totalPages: { type: integer }
+                  totalUnassignedUsers: { type: integer }
+                  message: { type: string }
+
+  # ───────────────────────────── Consumption (admin CRUD) ─────────────────────────────
+  /consumption/v1/AddConsumption:
+    post:
+      tags: [Consumption]
+      summary: Insert a daily consumption record
+      description: Normally produced by the nightly roll-up job. One record per user per date.
+      operationId: addConsumption
+      x-required-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConsumptionCreate" }
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Consumption" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/GetAllConsumptions:
+    get:
+      tags: [Consumption]
+      summary: List all daily records (paged, newest first)
+      operationId: getAllConsumptions
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit20"
+      responses:
+        "200":
+          description: A page of records.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConsumptionPage" }
+
+  /consumption/v1/GetConsumptionsByUser/{userId}:
+    get:
+      tags: [Consumption]
+      summary: List a customer's daily records (paged)
+      operationId: getConsumptionsByUser
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/UserIdPath"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit20"
+      responses:
+        "200":
+          description: A page of records.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConsumptionPage" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/GetConsumptionsByDate:
+    get:
+      tags: [Consumption]
+      summary: List records in a date range (paged)
+      operationId: getConsumptionsByDate
+      x-required-role: admin
+      parameters:
+        - { name: startDate, in: query, schema: { type: string, format: date } }
+        - { name: endDate, in: query, schema: { type: string, format: date } }
+        - { name: userId, in: query, schema: { $ref: "#/components/schemas/ObjectId" } }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit20"
+      responses:
+        "200":
+          description: A page of records.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConsumptionPage" }
+
+  /consumption/v1/GetConsumptionStats:
+    get:
+      tags: [Consumption]
+      summary: Aggregate statistics (fleet-wide or one customer)
+      operationId: getConsumptionStats
+      x-required-role: admin
+      parameters:
+        - { name: userId, in: query, description: Omit for fleet-wide stats., schema: { $ref: "#/components/schemas/ObjectId" } }
+        - $ref: "#/components/parameters/Period"
+        - $ref: "#/components/parameters/Count"
+        - $ref: "#/components/parameters/Days"
+        - $ref: "#/components/parameters/StartDate"
+        - $ref: "#/components/parameters/EndDate"
+      responses:
+        "200":
+          description: Statistics.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalyticsEnvelope" }
+
+  /consumption/v1/GetLatestConsumption/{userId}:
+    get:
+      tags: [Consumption]
+      summary: Most recent daily record for a customer
+      operationId: getLatestConsumption
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/UserIdPath"
+      responses:
+        "200":
+          description: Latest record.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Consumption" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/DeleteConsumption/{id}:
+    delete:
+      tags: [Consumption]
+      summary: Delete a daily record
+      operationId: deleteConsumption
+      x-required-role: admin
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Deleted.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/DeleteOldConsumptions:
+    delete:
+      tags: [Consumption]
+      summary: Purge records older than N days
+      operationId: deleteOldConsumptions
+      x-required-role: admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                days: { type: integer, default: 90 }
+      responses:
+        "200":
+          description: Purged.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  deletedCount: { type: integer }
+                  cutoffDate: { type: string, format: date-time }
+
+  # ───────────────────────────── Analytics ─────────────────────────────
+  /consumption/v1/GetConsumptionByPeriod/{userId}:
+    get:
+      tags: [Analytics]
+      summary: Consumption time series grouped by period
+      description: Main chart endpoint for customer dashboards.
+      operationId: getConsumptionByPeriod
+      parameters:
+        - $ref: "#/components/parameters/UserIdPath"
+        - name: period
+          in: query
+          schema: { type: string, enum: [hour, day, week, month, quarter, year], default: day }
+        - $ref: "#/components/parameters/StartDate"
+        - $ref: "#/components/parameters/EndDate"
+        - { name: groupBy, in: query, schema: { type: string, default: auto } }
+        - { name: includeProjections, in: query, schema: { type: boolean, default: false } }
+        - { name: exportFormat, in: query, schema: { type: string, default: json } }
+      responses:
+        "200":
+          description: Time series.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/AnalyticsEnvelope"
+                  - type: object
+                    properties:
+                      period: { type: string }
+                      dateRange: { $ref: "#/components/schemas/DateRange" }
+                      data:
+                        type: array
+                        items: { type: object, additionalProperties: true }
+                      summary: { type: object, additionalProperties: true }
+                      projections: { type: [object, "null"], additionalProperties: true }
+                      totalRecords: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/GetConsumptionAnalysis/{userId}:
+    get:
+      tags: [Analytics]
+      summary: Period-over-period comparison with statistics
+      operationId: getConsumptionAnalysis
+      parameters:
+        - $ref: "#/components/parameters/UserIdPath"
+        - name: comparePeriod
+          in: query
+          schema: { type: string, enum: [day, week, month, year], default: day }
+        - name: compareCount
+          in: query
+          description: "Number of periods to compare. 2 – 30 (day), 52 (week), 24 (month), 10 (year)."
+          schema: { type: integer, minimum: 2, default: 2 }
+        - { name: includeForecast, in: query, schema: { type: boolean, default: false } }
+        - { name: includeSeasonality, in: query, schema: { type: boolean, default: false } }
+        - { name: statisticalLevel, in: query, schema: { type: string, default: advanced } }
+      responses:
+        "200":
+          description: Comparison and statistics (descriptive, trend, optional forecast/seasonality).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalyticsEnvelope" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/GetConsumptionForecast/{userId}:
+    get:
+      tags: [Analytics]
+      summary: Forecast future daily consumption
+      operationId: getConsumptionForecast
+      parameters:
+        - $ref: "#/components/parameters/UserIdPath"
+        - { name: forecastPeriods, in: query, schema: { type: integer, default: 7 } }
+        - { name: method, in: query, schema: { type: string, default: linear } }
+        - { name: confidenceLevel, in: query, schema: { type: number, default: 0.95 } }
+        - $ref: "#/components/parameters/Period"
+        - $ref: "#/components/parameters/Count"
+        - $ref: "#/components/parameters/StartDate"
+        - $ref: "#/components/parameters/EndDate"
+      responses:
+        "200":
+          description: Forecast with model accuracy.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/AnalyticsEnvelope"
+                  - type: object
+                    properties:
+                      forecast:
+                        type: object
+                        properties:
+                          method: { type: string }
+                          periods: { type: integer }
+                          confidenceLevel: { type: number }
+                          modelAccuracy:
+                            type: object
+                            properties:
+                              rSquared: { type: number }
+                              meanAbsoluteError: { type: number }
+                              meanAbsolutePercentageError: { type: number }
+                              quality: { type: string, enum: [high, medium, low] }
+                          forecasts: { type: array, items: { type: object, additionalProperties: true } }
+                      historicalData: { type: object, additionalProperties: true }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/GetConsumptionCorrelation/{userId}:
+    get:
+      tags: [Analytics]
+      summary: Correlations between consumption, flow rate, resets and status changes
+      operationId: getConsumptionCorrelation
+      parameters: &standardAnalyticsParams
+        - $ref: "#/components/parameters/UserIdPath"
+        - $ref: "#/components/parameters/Period"
+        - $ref: "#/components/parameters/Count"
+        - $ref: "#/components/parameters/Days"
+        - $ref: "#/components/parameters/StartDate"
+        - $ref: "#/components/parameters/EndDate"
+      responses:
+        "200":
+          description: Correlation coefficients and insights.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalyticsEnvelope" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/GetConsumptionSeasonality/{userId}:
+    get:
+      tags: [Analytics]
+      summary: Seasonal pattern (by month, week or day)
+      operationId: getConsumptionSeasonality
+      parameters:
+        - $ref: "#/components/parameters/UserIdPath"
+        - name: period
+          in: query
+          description: Grouping bucket.
+          schema: { type: string, enum: [day, week, month], default: month }
+        - name: dateRangePeriod
+          in: query
+          description: Window used to compute the date range.
+          schema: { type: string, enum: [day, week, month, year], default: year }
+        - $ref: "#/components/parameters/Count"
+        - { name: years, in: query, deprecated: true, schema: { type: integer } }
+        - $ref: "#/components/parameters/StartDate"
+        - $ref: "#/components/parameters/EndDate"
+      responses:
+        "200":
+          description: Seasonal pattern with peaks and lows.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalyticsEnvelope" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/GetConsumptionBenchmark/{userId}:
+    get:
+      tags: [Analytics]
+      summary: Compare a customer against the fleet
+      operationId: getConsumptionBenchmark
+      parameters:
+        - $ref: "#/components/parameters/UserIdPath"
+        - $ref: "#/components/parameters/Period"
+        - { name: compareWith, in: query, schema: { type: string, default: all } }
+      responses:
+        "200":
+          description: Benchmark with recommendations.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalyticsEnvelope" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/GetConsumptionRiskAssessment/{userId}:
+    get:
+      tags: [Analytics]
+      summary: Risk score, anomalies and limit utilisation
+      operationId: getConsumptionRiskAssessment
+      parameters: *standardAnalyticsParams
+      responses:
+        "200":
+          description: Risk assessment.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/AnalyticsEnvelope"
+                  - type: object
+                    properties:
+                      riskAssessment:
+                        type: object
+                        properties:
+                          riskScore: { type: number, minimum: 0, maximum: 100 }
+                          riskLevel: { type: string, enum: [low, medium, high] }
+                          risks: { type: array, items: { type: object, additionalProperties: true } }
+                          anomalies: { type: array, maxItems: 10, items: { type: object, additionalProperties: true } }
+                          statistics: { type: object, additionalProperties: true }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/GetConsumptionPerformanceMetrics/{userId}:
+    get:
+      tags: [Analytics]
+      summary: Performance score (consistency, efficiency, trends)
+      operationId: getConsumptionPerformanceMetrics
+      parameters:
+        - $ref: "#/components/parameters/UserIdPath"
+        - $ref: "#/components/parameters/Period"
+      responses:
+        "200":
+          description: Performance metrics.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/AnalyticsEnvelope"
+                  - type: object
+                    properties:
+                      performanceLevel: { type: string, enum: [excellent, good, fair, needs_improvement] }
+                      metrics: { type: object, additionalProperties: true }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ───────────────────────────── Pump & Leak ─────────────────────────────
+  /consumption/v1/GetPumpEfficiencyAnalysis/{userId}:
+    get:
+      tags: [Pump & Leak]
+      summary: Pump efficiency and utilisation
+      operationId: getPumpEfficiencyAnalysis
+      parameters: *standardAnalyticsParams
+      responses:
+        "200":
+          description: Efficiency metrics.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalyticsEnvelope" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/GetLeakDetectionAnalysis/{userId}:
+    get:
+      tags: [Pump & Leak]
+      summary: Leak risk score and daily leak indicators
+      description: Defaults to the last week. Drives the dashboard leak alarm.
+      operationId: getLeakDetectionAnalysis
+      parameters:
+        - $ref: "#/components/parameters/UserIdPath"
+        - name: period
+          in: query
+          schema: { type: string, enum: [day, week, month, year], default: week }
+        - $ref: "#/components/parameters/Count"
+        - $ref: "#/components/parameters/Days"
+        - name: threshold
+          in: query
+          description: Minimum-flow sensitivity used for continuous-flow detection.
+          schema: { type: number, default: 0.1 }
+        - $ref: "#/components/parameters/StartDate"
+        - $ref: "#/components/parameters/EndDate"
+      responses:
+        "200":
+          description: Leak analysis with prioritised recommendations.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalyticsEnvelope" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/GetPumpCycleAnalysis/{userId}:
+    get:
+      tags: [Pump & Leak]
+      summary: Pump cycling (weekday vs weekend, excessive cycling)
+      operationId: getPumpCycleAnalysis
+      parameters: *standardAnalyticsParams
+      responses:
+        "200":
+          description: Cycle analysis.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalyticsEnvelope" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/GetPumpHealthMonitoring/{userId}:
+    get:
+      tags: [Pump & Leak]
+      summary: Pump health score and maintenance hints
+      operationId: getPumpHealthMonitoring
+      parameters: *standardAnalyticsParams
+      responses:
+        "200":
+          description: Health indicators.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalyticsEnvelope" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /consumption/v1/GetPumpOperationOptimization/{userId}:
+    get:
+      tags: [Pump & Leak]
+      summary: Optimisation plan and potential savings
+      operationId: getPumpOperationOptimization
+      parameters: *standardAnalyticsParams
+      responses:
+        "200":
+          description: Current vs optimal operation and an action plan.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalyticsEnvelope" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ───────────────────────────── Settings ─────────────────────────────
+  /setting/v1/GetSetting:
+    get:
+      tags: [Settings]
+      summary: Get global settings (public)
+      description: Used by the contact page and to price charges (`meterPrice`).
+      operationId: getSetting
+      security: []
+      responses:
+        "200":
+          description: Settings.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Setting"
+                  - type: object
+                    properties:
+                      whatsAppLink: { type: string, format: uri, example: "https://wa.me/201000000000" }
+        "404":
+          description: Not configured yet.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageError" }
+
+  /setting/v1/AddSetting:
+    post:
+      tags: [Settings]
+      summary: Create settings
+      operationId: addSetting
+      x-required-permission: settings:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SettingInput" }
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Setting" }
+        "400": { $ref: "#/components/responses/BadRequestMessage" }
+        "403": { $ref: "#/components/responses/MissingPermission" }
+
+  /setting/v1/UpdateSetting/{id}:
+    patch:
+      tags: [Settings]
+      summary: Update settings
+      operationId: updateSetting
+      x-required-permission: settings:write
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SettingInput" }
+      responses:
+        "200":
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Setting" }
+        "400": { $ref: "#/components/responses/BadRequestMessage" }
+        "403": { $ref: "#/components/responses/MissingPermission" }
+        "404":
+          description: Not found.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageError" }
+
+  # ───────────────────────────── Admins ─────────────────────────────
+  /admin/v1/permissions:
+    get:
+      tags: [Admins]
+      summary: Permission catalog
+      operationId: listPermissionCatalog
+      x-required-role: admin
+      responses:
+        "200":
+          description: Roles, permissions and per-role defaults.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  roles: { type: array, items: { $ref: "#/components/schemas/Role" } }
+                  permissions: { type: array, items: { $ref: "#/components/schemas/Permission" } }
+                  defaults:
+                    type: object
+                    properties:
+                      superadmin: { type: array, items: { $ref: "#/components/schemas/Permission" } }
+                      admin: { type: array, items: { $ref: "#/components/schemas/Permission" } }
+        "403": { $ref: "#/components/responses/NotAdmin" }
+
+  /admin/v1/GetAdmins:
+    get:
+      tags: [Admins]
+      summary: List admins
+      operationId: listAdmins
+      x-required-permission: admins:manage
+      responses:
+        "200":
+          description: Admins (superadmins first).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  admins: { type: array, items: { $ref: "#/components/schemas/AuthAccount" } }
+                  total: { type: integer }
+        "403": { $ref: "#/components/responses/MissingPermission" }
+
+  /admin/v1/CreateAdmin:
+    post:
+      tags: [Admins]
+      summary: Create an admin
+      description: Only a superadmin can create another superadmin.
+      operationId: createAdmin
+      x-required-permission: admins:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userName, email, password]
+              properties:
+                userName: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                role: { type: string, enum: [admin, superadmin], default: admin }
+                permissions:
+                  type: array
+                  description: Ignored for superadmin. Empty → limited-admin defaults.
+                  items: { $ref: "#/components/schemas/Permission" }
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/MissingPermission" }
+
+  /admin/v1/UpdateAdmin/{id}:
+    patch:
+      tags: [Admins]
+      summary: Change an admin's role or permissions
+      description: Clears the admin's stored token — they must log in again. The last superadmin cannot be demoted.
+      operationId: updateAdmin
+      x-required-permission: admins:manage
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userName: { type: string }
+                role: { type: string, enum: [admin, superadmin] }
+                permissions: { type: array, items: { $ref: "#/components/schemas/Permission" } }
+      responses:
+        "200":
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /admin/v1/AssignAdminRole:
+    post:
+      tags: [Admins]
+      summary: Promote an existing account to admin
+      operationId: assignAdminRole
+      x-required-permission: admins:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+                role: { type: string, enum: [admin, superadmin], default: admin }
+                permissions: { type: array, items: { $ref: "#/components/schemas/Permission" } }
+      responses:
+        "200":
+          description: Promoted (account must log in again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/MissingPermission" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /admin/v1/GetEngineToken/{userId}:
+    get:
+      tags: [Admins]
+      summary: Provision a meter (engine) identity
+      description: |
+        Returns the MQTT topic and a signed engine token (default TTL 365 days) for configuring
+        the physical meter of a customer. See the *Device provisioning* guide.
+      operationId: getEngineToken
+      x-required-permission: engine:token
+      parameters:
+        - $ref: "#/components/parameters/UserIdPath"
+      responses:
+        "200":
+          description: Engine identity.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId: { $ref: "#/components/schemas/ObjectId" }
+                  userName: { type: string }
+                  email: { type: string, format: email }
+                  mqttTopic: { type: string, example: WaterApp/Data/665f1c2ab4e5f2a1c0d9e8b7 }
+                  engineToken: { type: string }
+                  note: { type: string }
+        "403": { $ref: "#/components/responses/MissingPermission" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /admin/v1/me/super:
+    get:
+      tags: [Admins]
+      summary: Check superadmin status
+      operationId: checkSuperAdmin
+      x-required-role: superadmin
+      responses:
+        "200":
+          description: Caller is a superadmin.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  role: { $ref: "#/components/schemas/Role" }
+                  permissions: { type: array, items: { $ref: "#/components/schemas/Permission" } }
+        "403":
+          description: Not a superadmin.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string, example: Super admin only }
+                  role: { type: string }
+
+components:
+  securitySchemes:
+    accessToken:
+      type: apiKey
+      in: header
+      name: access_token
+      description: JWT from `POST /auth/v1/Login`. Sent as a raw header value — no `Bearer ` prefix.
+
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/ObjectId" }
+    UserIdPath:
+      name: userId
+      in: path
+      required: true
+      description: The customer's `User` id.
+      schema: { $ref: "#/components/schemas/ObjectId" }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit10:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, default: 10 }
+    Limit20:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, default: 20 }
+    Period:
+      name: period
+      in: query
+      description: Look-back window unit. Ignored when both `startDate` and `endDate` are given.
+      schema: { type: string, enum: [day, week, month, year], default: month }
+    Count:
+      name: count
+      in: query
+      description: Number of `period` units to look back.
+      schema: { type: integer, minimum: 1, default: 1 }
+    Days:
+      name: days
+      in: query
+      deprecated: true
+      description: Legacy look-back in days. Prefer `period` + `count`.
+      schema: { type: integer }
+    StartDate:
+      name: startDate
+      in: query
+      description: Custom range start (YYYY-MM-DD). Must be paired with `endDate`.
+      schema: { type: string, format: date }
+    EndDate:
+      name: endDate
+      in: query
+      description: Custom range end (YYYY-MM-DD), inclusive.
+      schema: { type: string, format: date }
+
+  responses:
+    BadRequest:
+      description: Validation or processing error.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    BadRequestMessage:
+      description: Validation error.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/MessageError" }
+    NotFound:
+      description: Resource not found.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: User not found }
+    NotFoundMessage:
+      description: Resource not found.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/MessageError" }
+          example: { message: User not found }
+    InvalidToken:
+      description: Token failed verification. (A **missing** token returns 400 `"access denied"`.)
+      content:
+        application/json:
+          schema: { type: string, example: invalid token }
+    NotAdmin:
+      description: Authenticated, but not an admin.
+      content:
+        application/json:
+          schema: { type: string, example: you are  not autherized as admin }
+    MissingPermission:
+      description: Admin lacks the required permission.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/PermissionError" }
+    ServerError:
+      description: Unexpected error.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ServerErrorMessage:
+      description: Unexpected error.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/MessageError" }
+
+  schemas:
+    ObjectId:
+      type: string
+      pattern: "^[a-f0-9]{24}$"
+      example: 665f1c2ab4e5f2a1c0d9e8b7
+
+    Role:
+      type: string
+      enum: [client, admin, superadmin]
+
+    Permission:
+      type: string
+      enum:
+        - users:read
+        - users:write
+        - users:delete
+        - buildings:read
+        - buildings:write
+        - buildings:delete
+        - consumption:read
+        - consumption:write
+        - billing:write
+        - settings:read
+        - settings:write
+        - dashboard:read
+        - engine:token
+        - admins:manage
+
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+      required: [error]
+    MessageError:
+      type: object
+      properties:
+        message: { type: string }
+    MsgError:
+      type: object
+      properties:
+        msg: { type: string }
+    Message:
+      type: object
+      properties:
+        message: { type: string }
+    PermissionError:
+      type: object
+      properties:
+        error: { type: string, example: Missing permission }
+        required: { $ref: "#/components/schemas/Permission" }
+        role: { $ref: "#/components/schemas/Role" }
+
+    AuthAccount:
+      type: object
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        userName: { type: string }
+        email: { type: string, format: email }
+        isAdmin: { type: boolean }
+        role: { $ref: "#/components/schemas/Role" }
+        permissions: { type: array, items: { $ref: "#/components/schemas/Permission" } }
+        token: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    LoginResponse:
+      type: object
+      properties:
+        role: { type: string, enum: [authenticated] }
+        user:
+          allOf:
+            - $ref: "#/components/schemas/AuthAccount"
+            - type: object
+              required: [token]
+              properties:
+                token: { type: string, description: JWT — store securely and send as `access_token`. }
+
+    AdminResult:
+      type: object
+      properties:
+        message: { type: string }
+        admin: { $ref: "#/components/schemas/AuthAccount" }
+
+    Charge:
+      type: object
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        money: { type: number, example: 150 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    Tax:
+      type: object
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        value: { type: number, example: 25 }
+        reason: { type: string, example: Maintenance fee }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    User:
+      type: object
+      description: A water customer — one metered unit.
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        userName: { type: string, example: Unit 4B }
+        email: { type: string, format: email }
+        mobile: { type: string, example: "+201000000000" }
+        roomNumber: { type: number, example: 12 }
+        building: { $ref: "#/components/schemas/ObjectId" }
+        consumption: { type: number, description: Cumulative liters since last reset (from the meter). }
+        flowRate: { type: number, description: Last reported flow rate. }
+        limit: { type: number, description: Cumulative consumption limit the meter enforces. }
+        status: { type: boolean, description: "Valve state — `true` open, `false` closed." }
+        reset: { type: boolean }
+        tax: { type: array, items: { $ref: "#/components/schemas/Tax" } }
+        charging: { type: array, items: { $ref: "#/components/schemas/Charge" } }
+        createdAt: { type: string, format: date-time }
+
+    UserSummary:
+      type: object
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        userName: { type: string }
+        email: { type: string, format: email }
+        consumption: { type: number }
+        flowRate: { type: number }
+        limit: { type: number }
+        mobile: { type: string }
+        roomNumber: { type: number }
+        status: { type: boolean }
+        tax: { type: array, items: { $ref: "#/components/schemas/Tax" } }
+        createdAt: { type: string, format: date-time }
+        lastCharging: { $ref: "#/components/schemas/Charge" }
+        totalChargingMoney: { type: number }
+
+    UserCreate:
+      type: object
+      required: [userName, email, password, mobile, roomNumber]
+      properties:
+        userName: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+        mobile: { type: string }
+        roomNumber: { type: number }
+        building: { $ref: "#/components/schemas/ObjectId" }
+        consumption: { type: number, default: 0 }
+        flowRate: { type: number, default: 0 }
+        limit: { type: number, default: 0 }
+        status: { type: boolean, default: false }
+        reset: { type: boolean, default: false }
+
+    UserUpdate:
+      type: object
+      description: Any subset of customer fields.
+      properties:
+        userName: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+        mobile: { type: string }
+        roomNumber: { type: number }
+        limit: { type: number }
+        consumption: { type: number }
+        status: { type: boolean }
+        reset: { type: boolean }
+
+    Building:
+      type: object
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        buildingName: { type: string, example: Jasmine Tower A }
+        buildingAddress: { type: string }
+        buildingCode: { type: string, description: Unique if set., example: JT-A }
+        buildingDescription: { type: string }
+        buildingLogo:
+          type: [string, "null"]
+          description: Relative path — prefix with the API origin, e.g. `{origin}/uploads/buildings/logo.png`.
+          example: uploads/buildings/1717000000000-logo.png
+        createdAt: { type: string, format: date-time }
+
+    BuildingRef:
+      type: object
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        buildingName: { type: string }
+        buildingAddress: { type: string }
+        buildingCode: { type: string }
+
+    BuildingForm:
+      type: object
+      properties:
+        buildingName: { type: string, description: Required on create. }
+        buildingAddress: { type: string }
+        buildingCode: { type: string }
+        buildingDescription: { type: string }
+        buildingLogo: { type: string, format: binary, description: Image ≤ 5 MB. }
+
+    Consumption:
+      type: object
+      description: One customer-day, rolled up at midnight from real-time readings.
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        userId: { $ref: "#/components/schemas/ObjectId" }
+        date: { type: string, format: date-time }
+        dailyConsumption: { type: number, description: max − min cumulative reading for the day }
+        maxConsumption: { type: number }
+        minConsumption: { type: number }
+        avgConsumption: { type: number }
+        maxFlowRate: { type: number }
+        minFlowRate: { type: number }
+        avgFlowRate: { type: number }
+        consumptionLimit: { type: number }
+        totalReadings: { type: integer }
+        resetCount: { type: integer }
+        statusChanges: { type: integer }
+        isActive: { type: boolean }
+        createdAt: { type: string, format: date-time }
+
+    ConsumptionCreate:
+      type: object
+      required: [userId, date, dailyConsumption, consumptionLimit]
+      properties:
+        userId: { $ref: "#/components/schemas/ObjectId" }
+        date: { type: string, format: date }
+        dailyConsumption: { type: number }
+        maxConsumption: { type: number }
+        minConsumption: { type: number }
+        avgConsumption: { type: number }
+        maxFlowRate: { type: number }
+        minFlowRate: { type: number }
+        avgFlowRate: { type: number }
+        consumptionLimit: { type: number }
+        totalReadings: { type: integer }
+        resetCount: { type: integer }
+        statusChanges: { type: integer }
+
+    ConsumptionPage:
+      type: object
+      properties:
+        consumptions: { type: array, items: { $ref: "#/components/schemas/Consumption" } }
+        currentPage: { type: integer }
+        totalPages: { type: integer }
+        totalConsumptions: { type: integer }
+
+    DateRange:
+      type: object
+      properties:
+        startDate: { type: string, format: date-time }
+        endDate: { type: string, format: date-time }
+
+    AnalyticsEnvelope:
+      type: object
+      description: |
+        Common envelope shared by analytics endpoints. When there is no data in range the endpoint
+        still returns **200** with `hasData: false` and a human-readable `message` — render an empty state.
+      additionalProperties: true
+      properties:
+        user:
+          type: object
+          properties:
+            _id: { $ref: "#/components/schemas/ObjectId" }
+            userName: { type: string }
+            email: { type: string }
+            roomNumber: { type: number }
+        period:
+          description: Either the period name or `{ startDate, endDate, period, count }`.
+          oneOf:
+            - type: string
+            - type: object
+              additionalProperties: true
+        hasData: { type: boolean }
+        message: { type: [string, "null"] }
+        recommendations: { type: array, items: { type: string } }
+        insights: { type: object, additionalProperties: true }
+        metadata:
+          type: object
+          additionalProperties: true
+          properties:
+            generatedAt: { type: string, format: date-time }
+
+    Setting:
+      allOf:
+        - type: object
+          properties:
+            _id: { $ref: "#/components/schemas/ObjectId" }
+        - $ref: "#/components/schemas/SettingInput"
+
+    SettingInput:
+      type: object
+      required: [whatsAppNumber, pageLink, meterPrice, Instagram, facebook]
+      properties:
+        whatsAppNumber: { type: string, example: "201000000000" }
+        pageLink: { type: string, format: uri }
+        meterPrice: { type: number, description: Price of one cubic meter — used to compute `money` when charging., example: 5 }
+        Instagram: { type: string, format: uri }
+        facebook: { type: string, format: uri }
