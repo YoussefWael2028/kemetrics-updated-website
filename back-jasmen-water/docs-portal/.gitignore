@@ -1,0 +1,11 @@
+node_modules/
+build/
+.docusaurus/
+.cache-loader/
+.vercel/
+# Copied from ../openapi and ../asyncapi at build time — never edit or commit
+static/openapi/
+static/asyncapi/
+
+.vercel
+.env*
