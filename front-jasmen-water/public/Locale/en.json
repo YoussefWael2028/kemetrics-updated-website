@@ -666,7 +666,9 @@
     "loginSubtitle": "Sign in to manage your water network with ease",
     "secure": "High security",
     "fast": "Lightning speed",
-    "easy": "Easy to use"
+    "easy": "Easy to use",
+    "heroTitle": "Smart water, anytime",
+    "heroSubtitle": "Monitor, control and protect every drop"
   },
   "admins": {
     "title": "Admin accounts",
