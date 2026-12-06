@@ -40,7 +40,7 @@ function Login() {
         ))}
         <Logo size="large" onDark />
 
-        <div className="relative z-10 max-w-[520px]">
+        <div className="relative z-10 max-w-[400px] 2xl:max-w-[520px]">
           <h2 className="text-5xl font-extrabold leading-tight">
             {t("brand.heroTitle")}
           </h2>
@@ -61,12 +61,12 @@ function Login() {
           </ul>
         </div>
 
-        <KemetricsMark className="absolute end-[10%] top-[24%] h-[260px] w-[208px] animate-float-y opacity-95 drop-shadow-2xl motion-reduce:animate-none" />
+        <KemetricsMark className="absolute end-[6%] top-[22%] h-[190px] w-[152px] animate-float-y opacity-95 drop-shadow-2xl motion-reduce:animate-none 2xl:end-[10%] 2xl:top-[24%] 2xl:h-[260px] 2xl:w-[208px] [@media(max-height:640px)]:hidden" />
 
         <WaveBackdrop className="h-[120px]" />
       </section>
 
-      <section className="relative flex w-full flex-col items-center justify-center gap-[24px] px-[16px] py-[40px] lg:w-[48%]">
+      <section className="relative flex w-full flex-col items-center justify-center gap-[24px] px-[16px] pb-[40px] pt-[88px] lg:w-[48%]">
         <div className="absolute top-[18px] flex items-center gap-[8px] ltr:right-[18px] rtl:left-[18px]">
           <DarkModeToggle />
           <TranslationButton />
