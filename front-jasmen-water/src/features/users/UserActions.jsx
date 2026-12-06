@@ -8,6 +8,7 @@ import { useUser } from "../authentication/useUser";
 
 import AddEditUser from "./AddEditUser";
 import DeleteUser from "./DeleteUser";
+import QrTokenAction from "../qr/QrTokenAction";
 
 function UserActions({ user, wrap = true }) {
   const [t] = useTranslation();
@@ -22,6 +23,8 @@ function UserActions({ user, wrap = true }) {
       </AddEditUser>
 
       <DeleteUser userId={user?._id} />
+
+      <QrTokenAction user={user} />
 
       <Link
         to={`/user/${user?._id}`}

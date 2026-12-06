@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
-import { MdDashboard, MdAdminPanelSettings } from "react-icons/md";
+import {
+  MdDashboard,
+  MdAdminPanelSettings,
+  MdQrCodeScanner,
+} from "react-icons/md";
 import { FaGears, FaUsersGear } from "react-icons/fa6";
 import { IoStatsChart } from "react-icons/io5";
 import { MdContactSupport } from "react-icons/md";
@@ -50,6 +54,11 @@ const links = [
     to: "/admins",
     permission: "admins:manage",
   },
+  {
+    title: "sidebar.approveDevice",
+    icon: <MdQrCodeScanner />,
+    to: "/approve-device",
+  },
 ];
 
 const clientLinks = [
@@ -69,6 +78,11 @@ const clientLinks = [
     title: "sidebar.profile",
     icon: <RiContactsFill />,
     to: "/profile",
+  },
+  {
+    title: "sidebar.approveDevice",
+    icon: <MdQrCodeScanner />,
+    to: "/approve-device",
   },
 ];
 

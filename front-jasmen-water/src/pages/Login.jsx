@@ -1,6 +1,8 @@
+import { Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FaBolt, FaMobileAlt, FaShieldAlt } from "react-icons/fa";
-import LoginForm from "../features/authentication/LoginForm";
+import { useUser } from "../features/authentication/useUser";
+import LoginPanel from "../features/authentication/LoginPanel";
 import KemetricsMark from "../ui/KemetricsMark";
 import Logo from "../ui/Logo";
 import WaveBackdrop from "../ui/WaveBackdrop";
@@ -22,6 +24,9 @@ const BUBBLES = [
 
 function Login() {
   const [t] = useTranslation();
+  const { isAuthenticated, type } = useUser();
+
+  if (isAuthenticated && type !== undefined) return <Navigate to="/" replace />;
 
   return (
     <main className="flex min-h-screen text-textColor">
@@ -69,7 +74,7 @@ function Login() {
         <div className="lg:hidden">
           <Logo size="large" stacked />
         </div>
-        <LoginForm />
+        <LoginPanel />
       </section>
     </main>
   );

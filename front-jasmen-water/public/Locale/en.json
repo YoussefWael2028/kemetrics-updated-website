@@ -95,7 +95,8 @@
     "logout": "Logout",
     "contact": "Contact",
     "profile": "Profile",
-    "overview": "Overview"
+    "overview": "Overview",
+    "approveDevice": "Approve sign-in"
   },
   "users": {
     "searchPlaceholder": "Search by name, email or room number",
@@ -779,6 +780,117 @@
       "unknown": {
         "name": "Other permission",
         "description": "Extra access defined by the system"
+      }
+    }
+  },
+  "qrLogin": {
+    "methods": {
+      "label": "Sign-in method",
+      "password": "Password",
+      "qr": "QR code",
+      "token": "Access QR"
+    },
+    "expiresIn": "Expires in {{time}}",
+    "session": {
+      "title": "Sign in with your phone",
+      "subtitle": "Approve this sign-in from a phone that is already signed in.",
+      "codeLabel": "Sign-in QR code",
+      "preparing": "Preparing your code...",
+      "waiting": "Waiting for approval from your phone",
+      "signingIn": "Approved. Signing you in...",
+      "failed": "Could not create a sign-in code. Check your connection and try again.",
+      "retry": "Try again",
+      "newCode": "New code",
+      "step1": "Open Kemetrics on a phone where you are signed in.",
+      "step2": "Open \"Approve sign-in\" from the menu.",
+      "step3": "Scan this code and tap Approve."
+    },
+    "scanner": {
+      "preview": "Camera preview",
+      "starting": "Starting camera...",
+      "pointAtCode": "Point the camera at the QR code.",
+      "stop": "Stop camera",
+      "start": "Scan with camera",
+      "unsupported": "Camera scanning needs a secure (https) page and a camera. Paste the code below instead.",
+      "denied": "Camera access was blocked. Allow it in your browser settings or paste the code below.",
+      "error": "The camera could not be started. Paste the code below instead."
+    },
+    "token": {
+      "title": "Sign in with an access QR",
+      "subtitle": "Scan the QR code your administrator gave you.",
+      "or": "or",
+      "pasteLabel": "Paste the access code",
+      "pastePlaceholder": "jasmen-qr:token:...",
+      "signIn": "Sign in",
+      "tooMany": "Too many attempts. Wait a minute and try again.",
+      "invalid": "This QR code is not valid or has expired.",
+      "failed": "Could not sign in with this code. Try again.",
+      "wrongKind": "This is a sign-in approval code. Scan it from \"Approve sign-in\" on a signed-in phone.",
+      "unrecognised": "This is not a Kemetrics QR code."
+    },
+    "approve": {
+      "title": "Approve sign-in",
+      "intro": "Scan the QR code shown on the login page of the device you want to sign in.",
+      "wrongKind": "This is an access QR. Use it on the login page instead.",
+      "unrecognised": "This is not a Kemetrics sign-in code.",
+      "invalid": "This QR code is not valid or has expired. Refresh the code on the login page and scan again.",
+      "approvedToast": "Device approved",
+      "approveFailed": "Could not approve this device. Scan the code again.",
+      "approvedTitle": "Device approved",
+      "approvedBody": "The other device is now signed in to your account. You can close this page.",
+      "scanAnother": "Scan another code",
+      "unknownDevice": "Unknown device",
+      "requestTitle": "A device wants to sign in",
+      "requestBody": "It will be signed in as your account.",
+      "device": "Device",
+      "address": "IP address",
+      "requestedAt": "Requested at",
+      "validFor": "Valid for",
+      "warning": "Only approve if you are the one signing in on this device.",
+      "approve": "Approve",
+      "cancel": "Cancel",
+      "pasteLabel": "Paste the sign-in code",
+      "pastePlaceholder": "jasmen-qr:session:...",
+      "continue": "Continue"
+    },
+    "admin": {
+      "action": "Access QR",
+      "title": "Access QR for {{name}}",
+      "description": "Create a QR code that signs this user in without a password. Anyone who scans it can sign in as this user, so share it only with them.",
+      "codeLabel": "Access QR code",
+      "validUntil": "Valid until {{date}}",
+      "singleUse": "Single use",
+      "reusable": "Reusable",
+      "shownOnce": "This code is shown only once. It cannot be displayed again after you close this window.",
+      "copy": "Copy code",
+      "copied": "Code copied",
+      "copyFailed": "Could not copy the code",
+      "download": "Download",
+      "another": "Create another",
+      "validity": "Valid for",
+      "validityOptions": {
+        "m15": "15 minutes",
+        "h1": "1 hour",
+        "h24": "24 hours",
+        "d7": "7 days"
+      },
+      "label": "Label (optional)",
+      "labelPlaceholder": "For example: front desk tablet",
+      "singleUseLabel": "Single use",
+      "singleUseHint": "The code stops working after the first sign-in.",
+      "create": "Create QR code",
+      "issueFailed": "Could not create the QR code",
+      "existing": "Existing codes",
+      "noCodes": "No codes have been created for this user.",
+      "listFailed": "Could not load the existing codes.",
+      "revoke": "Revoke",
+      "revoked": "Code revoked",
+      "revokeFailed": "Could not revoke the code",
+      "status": {
+        "active": "Active",
+        "used": "Used",
+        "expired": "Expired",
+        "revoked": "Revoked"
       }
     }
   }

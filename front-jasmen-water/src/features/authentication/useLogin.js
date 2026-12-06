@@ -1,37 +1,13 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { login as loginApi } from "../../services/apiAuth";
-import { useNavigate } from "react-router-dom";
-import { jwtDecode } from "jwt-decode";
+import { useFinishLogin } from "./useFinishLogin";
 
 export function useLogin() {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const finishLogin = useFinishLogin();
 
   const { mutate: login, isPending: isLoading } = useMutation({
     mutationFn: ({ email, password }) => loginApi({ email, password }),
-
-    onSuccess: (user) => {
-      const { user: userData, role } = user;
-      const decodedToken = jwtDecode(userData?.token);
-
-      localStorage.setItem("WATER_USER_TOKEN", userData?.token);
-      queryClient.setQueryData(["user"], {
-        ...userData,
-        role,
-        type: Boolean(decodedToken?.isAdmin),
-        id: decodedToken?._id,
-        adminRole:
-          decodedToken?.role ||
-          userData?.role ||
-          (decodedToken?.isAdmin ? "admin" : "client"),
-        permissions:
-          decodedToken?.permissions ||
-          userData?.permissions ||
-          [],
-      });
-
-      navigate("/", { replace: true });
-    },
+    onSuccess: finishLogin,
   });
 
   return { login, isLoading };

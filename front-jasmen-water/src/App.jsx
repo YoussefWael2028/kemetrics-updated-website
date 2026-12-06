@@ -18,6 +18,7 @@ const UserInfo = React.lazy(() => import("./features/users/UserInfo"));
 const Settings = React.lazy(() => import("./pages/Settings"));
 const Admins = React.lazy(() => import("./pages/Admins"));
 const Account = React.lazy(() => import("./pages/Account"));
+const ApproveDevice = React.lazy(() => import("./pages/ApproveDevice"));
 const BuildingsMap = React.lazy(() => import("./pages/BuildingsMap"));
 const BuildingDetails = React.lazy(() => import("./pages/BuildingDetails"));
 const UsersStatistic = React.lazy(
@@ -58,6 +59,8 @@ function App() {
                     </ProtectedRoute>
                   }
                 >
+                  <Route path="approve-device" element={<ApproveDevice />} />
+
                   {type === false && (
                     <>
                       <Route
